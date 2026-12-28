@@ -1,0 +1,94 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import type { RsvpStatus, TaskKind } from "@/lib/database.types";
+import { requireUser } from "@/lib/supabase/server";
+
+// Row-level security limits every query here to the signed-in user's own parties,
+// and database constraints validate the values.
+
+const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+const amount = (form: FormData, key: string) => Number(text(form, key) || 0);
+
+function check(error: { message: string } | null) {
+  if (error) throw new Error(`Could not save: ${error.message}`);
+}
+
+function eventValues(form: FormData) {
+  return {
+    title: text(form, "title"),
+    description: text(form, "description"),
+    location: text(form, "location"),
+    starts_at: text(form, "starts_at"),
+    currency: text(form, "currency"),
+    budget: amount(form, "budget"),
+  };
+}
+
+export async function createEvent(form: FormData) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.from("events").insert(eventValues(form)).select("id").single();
+  check(error);
+  redirect(`/events/${data!.id}`);
+}
+
+export async function updateEvent(id: string, form: FormData) {
+  const { supabase } = await requireUser();
+  check((await supabase.from("events").update(eventValues(form)).eq("id", id)).error);
+  refresh();
+}
+
+export async function deleteEvent(id: string) {
+  const { supabase } = await requireUser();
+  check((await supabase.from("events").delete().eq("id", id)).error);
+  redirect("/events");
+}
+
+export async function addGuest(eventId: string, form: FormData) {
+  const { supabase } = await requireUser();
+  check((await supabase.from("guests").insert({ event_id: eventId, name: text(form, "name") })).error);
+  refresh();
+}
+
+export async function setGuestStatus(id: string, form: FormData) {
+  const { supabase } = await requireUser();
+  const status = text(form, "status") as RsvpStatus;
+  check((await supabase.from("guests").update({ status }).eq("id", id)).error);
+  refresh();
+}
+
+export async function addTask(eventId: string, kind: TaskKind, form: FormData) {
+  const { supabase } = await requireUser();
+  const task = { event_id: eventId, kind, title: text(form, "title"), assignee: text(form, "assignee") };
+  check((await supabase.from("tasks").insert(task)).error);
+  refresh();
+}
+
+export async function setTaskDone(id: string, form: FormData) {
+  const { supabase } = await requireUser();
+  check((await supabase.from("tasks").update({ done: form.has("done") }).eq("id", id)).error);
+  refresh();
+}
+
+export async function addExpense(eventId: string, form: FormData) {
+  const { supabase } = await requireUser();
+  const expense = { event_id: eventId, label: text(form, "label"), planned: amount(form, "planned") };
+  check((await supabase.from("expenses").insert(expense)).error);
+  refresh();
+}
+
+export async function setExpenseActual(id: string, form: FormData) {
+  const { supabase } = await requireUser();
+  const actual = text(form, "actual") === "" ? null : amount(form, "actual");
+  check((await supabase.from("expenses").update({ actual }).eq("id", id)).error);
+  refresh();
+}
+
+export async function removeItem(table: "guests" | "tasks" | "expenses", id: string) {
+  // Arguments come from the browser, so the table name must be checked at run time.
+  if (!["guests", "tasks", "expenses"].includes(table)) throw new Error("Unknown list");
+  const { supabase } = await requireUser();
+  check((await supabase.from(table).delete().eq("id", id)).error);
+  refresh();
+}

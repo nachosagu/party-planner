@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#fbfaf7, #17151c);
+  --surface: light-dark(#ffffff, #221f29);
+  --foreground: light-dark(#211c2b, #f1eef6);
+  --muted: light-dark(#645d70, #aea7ba);
+  --line: light-dark(#dfdae5, #3a3544);
+  --accent: light-dark(#a3174f, #ff8db5);
+  --on-accent: light-dark(#ffffff, #2b0615);
+  --danger: light-dark(#b3261e, #ff9b92);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@layer components {
+  .btn,
+  .btn-secondary {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-4 font-medium disabled:cursor-wait disabled:opacity-60;
+  }
+  .btn {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .btn-secondary {
+    background: var(--surface);
+    border-color: var(--line);
+  }
+  .btn-link {
+    @apply min-h-11 cursor-pointer text-sm underline disabled:opacity-60;
+  }
+  .input {
+    @apply min-h-11 rounded-lg border px-3 py-2 font-normal;
+    background: var(--surface);
+    border-color: var(--line);
+  }
+  .field {
+    @apply grid gap-1.5 text-sm font-medium;
+  }
+  .field .input {
+    @apply text-base;
+  }
+  .card {
+    @apply rounded-xl border p-4;
+    background: var(--surface);
+    border-color: var(--line);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

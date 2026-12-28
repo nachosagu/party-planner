@@ -1,0 +1,97 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Activity } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EventRow } from "@/lib/database.types";
+import { EventForm } from "./event-form";
+
+const save = async (): Promise<void> => {};
+
+const party: EventRow = {
+  id: "11111111-1111-4111-8111-111111111111",
+  owner_id: "22222222-2222-4222-8222-222222222222",
+  title: "Birthday",
+  description: "",
+  location: "",
+  location_place_id: "",
+  starts_at: "2027-03-05T21:15:00",
+  currency: "EUR",
+  budget: 0,
+  rsvp_token: "33333333-3333-4333-8333-333333333333",
+  created_at: "2026-12-01T10:00:00Z",
+};
+
+const dateField = (): HTMLInputElement => screen.getByLabelText("Date and time");
+
+// Only the clock is faked, in the local time zone, as on the user's device.
+const setClock = (hours: number, minutes: number, seconds = 0): void => {
+  vi.setSystemTime(new Date(2026, 11, 28, hours, minutes, seconds));
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("EventForm date and time", () => {
+  it.each([
+    { name: "rounds up to half past", clock: [14, 10, 0], expected: "2026-12-28T14:30" },
+    { name: "rounds up to the next hour", clock: [14, 40, 0], expected: "2026-12-28T15:00" },
+    { name: "moves on when it is exactly half past", clock: [14, 30, 0], expected: "2026-12-28T15:00" },
+    { name: "moves on when it is exactly on the hour", clock: [14, 0, 0], expected: "2026-12-28T14:30" },
+    { name: "ignores seconds", clock: [14, 29, 59], expected: "2026-12-28T14:30" },
+    { name: "pads single digits", clock: [8, 45, 0], expected: "2026-12-28T09:00" },
+    { name: "rolls over to tomorrow just before midnight", clock: [23, 45, 0], expected: "2026-12-29T00:00" },
+  ])("$name for a new party", ({ clock: [hours = 0, minutes = 0, seconds = 0], expected }) => {
+    setClock(hours, minutes, seconds);
+
+    render(<EventForm action={save} />);
+
+    expect(dateField().value).toBe(expected);
+  });
+
+  it("keeps the saved date when editing a party", () => {
+    setClock(14, 10);
+
+    render(<EventForm action={save} event={party} />);
+
+    expect(dateField().value).toBe("2027-03-05T21:15");
+  });
+
+  // Next.js hides visited pages with <Activity> instead of unmounting them.
+  it("updates an untouched default when the page is opened again", () => {
+    setClock(14, 10);
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <EventForm action={save} />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+
+    rerender(page("hidden"));
+    setClock(16, 50);
+    rerender(page("visible"));
+
+    expect(dateField().value).toBe("2026-12-28T17:00");
+  });
+
+  it("keeps a date the user chose when the page is opened again", () => {
+    setClock(14, 10);
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <EventForm action={save} />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    fireEvent.change(dateField(), { target: { value: "2027-01-30T20:00" } });
+
+    rerender(page("hidden"));
+    setClock(16, 50);
+    rerender(page("visible"));
+
+    expect(dateField().value).toBe("2027-01-30T20:00");
+  });
+});

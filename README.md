@@ -23,6 +23,16 @@ You need Docker running. Everything here stays on your computer.
 
 `npm run dev` refuses to start if `NEXT_PUBLIC_SUPABASE_URL` is not a local address.
 
+## Set up place search
+
+The **Place** field suggests venues and addresses from Google. Without a key it still accepts typed text.
+
+1. In a Google Cloud project with billing turned on, enable **Places API (New)**.
+2. Create an API key and restrict it to **Places API (New)**. The key is only used on the server, so don't add a website restriction.
+3. Set `GOOGLE_PLACES_API_KEY` in `.env.local`, and in your hosting provider when you deploy. Never give it a `NEXT_PUBLIC_` prefix.
+
+Google charges for usage beyond its free allowance, so set a quota on the API.
+
 ## Change the database
 
 1. Run `npx supabase migration new <name>` and write the SQL in the new file.

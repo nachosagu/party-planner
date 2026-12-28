@@ -1,5 +1,7 @@
 import type { EventRow } from "@/lib/database.types";
 import { CURRENCIES } from "@/lib/format";
+import { PlaceInput } from "./place-input";
+import { StartsAtInput } from "./starts-at-input";
 import { SubmitButton } from "./submit-button";
 
 export function EventForm({
@@ -15,20 +17,8 @@ export function EventForm({
         Party name
         <input className="input" name="title" defaultValue={event?.title} maxLength={120} required />
       </label>
-      <label className="field">
-        Date and time
-        <input
-          className="input"
-          type="datetime-local"
-          name="starts_at"
-          defaultValue={event?.starts_at.slice(0, 16)}
-          required
-        />
-      </label>
-      <label className="field">
-        Place
-        <input className="input" name="location" defaultValue={event?.location} maxLength={300} />
-      </label>
+      <StartsAtInput savedValue={event?.starts_at.slice(0, 16)} />
+      <PlaceInput defaultValue={event?.location} defaultPlaceId={event?.location_place_id} />
       <label className="field">
         Details for guests
         <textarea className="input" name="description" rows={4} defaultValue={event?.description} maxLength={2000} />

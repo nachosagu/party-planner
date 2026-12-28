@@ -5,6 +5,7 @@ import { AutoCheckbox, AutoSelect } from "@/components/auto-submit";
 import { CopyLink } from "@/components/copy-link";
 import { DeleteEvent } from "@/components/delete-event";
 import { EventForm } from "@/components/event-form";
+import { MapLink } from "@/components/map-link";
 import { SubmitButton } from "@/components/submit-button";
 import type { EventRow, ExpenseRow, GuestRow, TaskKind, TaskRow } from "@/lib/database.types";
 import { formatDate, formatMoney, isUuid } from "@/lib/format";
@@ -52,6 +53,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="text-3xl font-bold break-words">{event.data.title}</h1>
         <p className="mt-2 text-muted">{formatDate(event.data.starts_at)}</p>
         {event.data.location && <p className="text-muted break-words">{event.data.location}</p>}
+        <MapLink location={event.data.location} placeId={event.data.location_place_id} />
         {event.data.description && (
           <p className="mt-3 whitespace-pre-line break-words">{event.data.description}</p>
         )}

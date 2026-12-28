@@ -20,6 +20,7 @@ function eventValues(form: FormData) {
     title: text(form, "title"),
     description: text(form, "description"),
     location: text(form, "location"),
+    location_place_id: text(form, "location_place_id"),
     starts_at: text(form, "starts_at"),
     currency: text(form, "currency"),
     budget: amount(form, "budget"),

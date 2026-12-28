@@ -8,6 +8,7 @@ export type EventRow = {
   title: string;
   description: string;
   location: string;
+  location_place_id: string;
   starts_at: string;
   currency: string;
   budget: number;
@@ -41,7 +42,7 @@ export type ExpenseRow = {
   actual: number | null;
   created_at: string;
 };
-export type Invitation = Pick<EventRow, "title" | "description" | "location" | "starts_at"> & {
+export type Invitation = Pick<EventRow, "title" | "description" | "location" | "location_place_id" | "starts_at"> & {
   guest: Pick<GuestRow, "name" | "status" | "party_size" | "note"> | null;
 };
 

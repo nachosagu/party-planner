@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { MapLink } from "@/components/map-link";
 import { formatDate, isUuid } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { RsvpForm } from "./rsvp-form";
@@ -36,6 +37,7 @@ async function InvitationDetails({ params, searchParams }: PageProps<"/rsvp/[tok
       <h1 className="mt-1 text-4xl font-bold break-words">{invitation.title}</h1>
       <p className="mt-4 font-medium">{formatDate(invitation.starts_at)}</p>
       {invitation.location && <p className="break-words">{invitation.location}</p>}
+      <MapLink location={invitation.location} placeId={invitation.location_place_id} />
       {invitation.description && (
         <p className="mt-4 whitespace-pre-line break-words text-muted">{invitation.description}</p>
       )}

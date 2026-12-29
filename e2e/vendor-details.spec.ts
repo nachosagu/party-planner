@@ -95,10 +95,10 @@ test("lets anyone add something else a vendor offers", async ({ page, user, crea
   await main.getByLabel("What do they offer?").fill("Karaoke");
   await main.getByRole("combobox", { name: "Type", exact: true }).fill("entertainment");
   await main.getByRole("option", { name: "Entertainment", exact: true }).click();
-  await main.getByLabel("Price from (optional)").fill("50");
+  await main.getByLabel("Price of each one (optional)").fill("50");
   await expectFitsSmallScreens(page, main);
   await main.getByRole("button", { name: "Add offer" }).click();
-  await expect(main.getByRole("listitem").filter({ hasText: "Karaoke" })).toContainText("From €50.00");
+  await expect(main.getByRole("listitem").filter({ hasText: "Karaoke" })).toContainText("MX$50.00 each");
 
   // The same thing twice is refused.
   await main.getByRole("button", { name: "Add something they offer" }).click();

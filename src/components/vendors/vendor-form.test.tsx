@@ -61,7 +61,7 @@ describe("VendorForm", () => {
     fillTheRest();
     type("Phone (optional)", "+34 600 111 222");
     type("Email (optional)", "hola@luigi.example");
-    type("Price from (optional)", "80");
+    type("Price of each one (optional)", "80");
     typeType("foo");
     fireEvent.click(await screen.findByRole("option", { name: "Food" }));
 
@@ -75,7 +75,9 @@ describe("VendorForm", () => {
       email: "hola@luigi.example",
       offer: "Pizza",
       type_id: FOOD,
-      price_from: "80",
+      pricing_kind: "item",
+      price: "80",
+      currency: "MXN",
     });
     expect(sent().get("proposed_type") || null).toBeNull();
     expect(sent().has("is_store")).toBe(false);
@@ -100,7 +102,25 @@ describe("VendorForm", () => {
     const isRequired = (label: string): boolean => screen.getByLabelText<HTMLInputElement>(label).required;
 
     expect(["Vendor name", "City", "What do they offer?"].map(isRequired)).toEqual([true, true, true]);
-    expect(["Phone (optional)", "Email (optional)", "Price from (optional)"].map(isRequired)).toEqual([false, false, false]);
+    expect(["Phone (optional)", "Email (optional)", "Price of each one (optional)"].map(isRequired)).toEqual([false, false, false]);
+  });
+});
+
+describe("VendorForm price", () => {
+  it("does not save group sizes that overlap", async () => {
+    const { save } = setup();
+    fillTheRest();
+    typeType("foo");
+    fireEvent.click(await screen.findByRole("option", { name: "Food" }));
+    fireEvent.click(screen.getByRole("radio", { name: "By group size" }));
+    type("From (people)", "50");
+    type("To (people)", "25");
+    type("Price for the group", "400");
+
+    submit();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Check the prices.");
+    expect(save).not.toHaveBeenCalled();
   });
 });
 

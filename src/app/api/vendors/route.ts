@@ -34,6 +34,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       city: row.city,
       currency: row.currency,
       priceFrom: row.price_from,
+      pricing: row.pricing,
       source: row.source,
       promotedUntil: row.promoted_until,
       recommendations: row.recommendations,

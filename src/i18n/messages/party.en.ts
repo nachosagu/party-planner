@@ -1,3 +1,4 @@
+import { count } from "../plural";
 import type { partyEs } from "./party.es";
 
 export const partyEn: typeof partyEs = {
@@ -58,6 +59,15 @@ export const partyEn: typeof partyEs = {
     intro: "Add rough prices and untick what you can live without.",
     budget: "Your budget",
     budgetHint: "How much can you spend?",
+    people: "People expected",
+    peopleHint: "How many are coming?",
+    needsPeople: "Enter how many people you expect to see its cost.",
+    outOfRange: (n) => `No price for ${count(n, "person", "people")}`,
+    otherCurrency: (currency) => `Type the price in ${currency} to count it.`,
+    perPerson: (price, people, total) => `${price} × ${count(people, "person", "people")} = ${total}`,
+    quantity: "Quantity",
+    quantityOf: (item) => `Quantity of ${item}`,
+    estimated: (amount) => `Estimated total ${amount}`,
     otherCosts: "Other costs",
     total: "Total",
     left: (amount) => `${amount} left`,

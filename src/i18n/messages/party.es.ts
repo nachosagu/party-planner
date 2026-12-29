@@ -1,3 +1,5 @@
+import { count } from "../plural";
+
 export const partyEs = {
   title: "Fiesta",
   list: {
@@ -57,6 +59,15 @@ export const partyEs = {
     intro: "Pon precios aproximados y desmarca aquello de lo que puedes prescindir.",
     budget: "Tu presupuesto",
     budgetHint: "¿Cuánto puedes gastar?",
+    people: "Personas previstas",
+    peopleHint: "¿Cuántas personas irán?",
+    needsPeople: "Indica cuántas personas irán para saber su coste.",
+    outOfRange: (n: number) => `Sin precio para ${count(n, "persona", "personas")}`,
+    otherCurrency: (currency: string) => `Escribe el precio en ${currency} para sumarlo.`,
+    perPerson: (price: string, people: number, total: string) => `${price} × ${count(people, "persona", "personas")} = ${total}`,
+    quantity: "Cantidad",
+    quantityOf: (item: string) => `Cantidad de ${item}`,
+    estimated: (amount: string) => `Total estimado ${amount}`,
     otherCosts: "Otros gastos",
     total: "Total",
     left: (amount: string) => `Quedan ${amount}`,

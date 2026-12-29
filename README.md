@@ -48,7 +48,7 @@ The import runs once and no Google token is stored. Importing again adds new con
 
 ## Languages and currency
 
-The app is in Spanish until someone picks English at the bottom of a page, which is remembered in a cookie. New parties and vendors start in euros.
+The app is in Spanish until someone picks English at the bottom of a page, which is remembered in a cookie. New parties and vendors start in Mexican pesos.
 
 Texts live in `src/i18n/messages`, with one Spanish and one English file per area. Add a text to the Spanish file first: the type check fails until the English one has it too. Pages are in `src/app/[lang]`, but addresses don't show the language, because `src/proxy.ts` adds it.
 
@@ -59,6 +59,10 @@ Sign-in emails use `supabase/templates/sign-in.html`. Locally, run `npm run db:s
 Ideas come only from vendors that people add. To show a paid vendor first, set `promoted_until` in the `vendors` table to the date its promotion ends. To take a vendor out of the app, set `hidden` to `true`.
 
 Anyone signed in can fill in a vendor's missing details and add offers. Changes to details that are already there wait for a moderator, unless the vendor's creator makes them.
+
+What a vendor sells is priced per item, per person or by group size. A party keeps the price from when the item was added, and only adds up prices in its own currency. The vendor's creator, or whoever added the offer, can change its price.
+
+Offers with a `price_from` are from before that. It is shown as "From", but not added to any total.
 
 Moderators see a "Moderation" link in the header, where they approve new vendor types, decide on suggested changes and undo additions. To make someone a moderator in one environment, add their user ID to the `moderators` table.
 

@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactElement } from "react";
 import { recommendVendor } from "@/app/vendors/actions";
 import { AddOffer } from "@/components/vendors/add-offer";
+import { OfferItem } from "@/components/vendors/offer-item";
 import { RecommendButton } from "@/components/vendors/recommend-button";
 import { VendorBadges } from "@/components/vendors/vendor-badges";
 import { VendorDetails } from "@/components/vendors/vendor-details";
 import { getLanguage, getMessages } from "@/i18n/server";
-import { formatMoney, isUuid } from "@/lib/format";
+import { isUuid } from "@/lib/format";
 import { requireUser } from "@/lib/supabase/server";
 import { loadVendorTypes } from "@/lib/vendor-types";
 import { isPromoted } from "@/utils/place-promoted";
@@ -32,18 +33,19 @@ async function VendorProfile({ params }: { readonly params: Promise<{ id: string
   ]);
   if (!isUuid(id)) notFound();
 
-  const [vendor, offers, isMine, proposals, types] = await Promise.all([
+  const [vendor, offers, isMine, proposals, editable, types] = await Promise.all([
     supabase
       .from("vendors")
       .select("name, city, phone, email, website, instagram, address, hours, description, currency, source, recommendations, promoted_until")
       .eq("id", id)
       .maybeSingle(),
-    supabase.from("vendor_offers").select("id, name, price_from, type_id").eq("vendor_id", id).order("created_at"),
+    supabase.from("vendor_offers").select("id, name, price_from, pricing, type_id").eq("vendor_id", id).order("created_at"),
     supabase.rpc("is_my_vendor", { p_vendor_id: id }),
     supabase.rpc("my_type_proposals", { p_vendor_id: id }),
+    supabase.rpc("editable_offers", { p_vendor_id: id }),
     loadVendorTypes(supabase),
   ]);
-  const error = vendor.error ?? offers.error ?? isMine.error ?? proposals.error;
+  const error = vendor.error ?? offers.error ?? isMine.error ?? proposals.error ?? editable.error;
   if (error) throw new Error(error.message);
   if (!vendor.data) notFound();
 
@@ -69,18 +71,14 @@ async function VendorProfile({ params }: { readonly params: Promise<{ id: string
         </h2>
         <ul className="mt-2 divide-y divide-line">
           {offers.data?.map((offer) => (
-            <li key={offer.id} className="flex justify-between gap-3 py-3">
-              <div className="min-w-0 break-words">
-                <p>{offer.name}</p>
-                <p className="text-sm text-muted">{typeName(offer.type_id)}</p>
-                {proposedName(offer.id) && (
-                  <p className="text-sm text-muted">{t.type.waiting(proposedName(offer.id) ?? "")}</p>
-                )}
-              </div>
-              {offer.price_from !== null && (
-                <span className="shrink-0 text-muted">{t.from(formatMoney(offer.price_from, currency, language))}</span>
-              )}
-            </li>
+            <OfferItem
+              key={offer.id}
+              offer={offer}
+              typeName={typeName(offer.type_id)}
+              proposedType={proposedName(offer.id)}
+              currency={currency}
+              canEdit={editable.data?.includes(offer.id) === true}
+            />
           ))}
         </ul>
         <div className="mt-3">

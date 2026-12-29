@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "../src/lib/database.types";
+import type { Pricing } from "../src/utils/pricing";
 import { AUTH_COOKIE } from "../src/lib/supabase/auth-cookie";
 
 const statusSchema = z.object({ API_URL: z.string(), PUBLISHABLE_KEY: z.string(), SECRET_KEY: z.string(), MAILPIT_URL: z.string() });
@@ -154,17 +155,21 @@ export interface TestVendor {
 interface VendorSeed {
   readonly offer?: string;
   readonly source?: "store" | "community";
+  readonly pricing?: Pricing;
+  readonly currency?: string;
 }
 
 /** Adds a food vendor with a unique name to the catalogue, created by this user. */
 export async function createVendor(user: TestUser, seed: VendorSeed = {}): Promise<TestVendor> {
-  const { offer = "Pizza", source = "community" } = seed;
+  const { offer = "Pizza", source = "community", pricing, currency } = seed;
   const name = `Luigi ${crypto.randomUUID().slice(0, 8)}`;
-  const vendor = await user.db.from("vendors").insert({ name, city: "Madrid", source }).select("id").single();
+  const vendor = await user.db.from("vendors").insert({ name, city: "Madrid", source, ...(currency && { currency }) }).select("id").single();
   if (vendor.error) throw vendor.error;
   const food = await user.db.from("vendor_types").select("id").eq("name_en", "Food").single();
   if (food.error) throw food.error;
-  const added = await user.db.from("vendor_offers").insert({ vendor_id: vendor.data.id, type_id: food.data.id, name: offer });
+  const added = await user.db
+    .from("vendor_offers")
+    .insert({ vendor_id: vendor.data.id, type_id: food.data.id, name: offer, ...(pricing && { pricing }) });
   if (added.error) throw added.error;
   return { id: vendor.data.id, name };
 }

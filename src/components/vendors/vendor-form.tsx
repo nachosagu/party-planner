@@ -1,9 +1,10 @@
 "use client";
 
 import type { ReactElement } from "react";
+import { usePricingCheck } from "@/hooks/use-pricing-check";
 import { useTypeCheck } from "@/hooks/use-type-check";
 import { useMessages } from "@/i18n/client";
-import { CURRENCIES } from "@/lib/format";
+import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/format";
 import { SubmitButton } from "../submit-button";
 import { OfferFields } from "./offer-fields";
 
@@ -14,8 +15,16 @@ interface VendorFormProps {
 export function VendorForm({ action }: VendorFormProps): ReactElement {
   const { form: t } = useMessages().vendors;
   const { showTypeError, checkType } = useTypeCheck();
+  const { showPricingError, checkPricing } = usePricingCheck();
   return (
-    <form action={action} onSubmit={checkType} className="grid gap-4">
+    <form
+      action={action}
+      onSubmit={(event) => {
+        checkType(event);
+        checkPricing(event);
+      }}
+      className="grid gap-4"
+    >
       <label className="field">
         {t.name}
         <input className="input" name="name" maxLength={100} pattern=".*\S.*" required />
@@ -37,10 +46,10 @@ export function VendorForm({ action }: VendorFormProps): ReactElement {
           {t.contactHint}
         </p>
       </div>
-      <OfferFields showTypeError={showTypeError}>
+      <OfferFields showTypeError={showTypeError} showPricingError={showPricingError}>
         <label className="field">
           {t.currency}
-          <select className="input" name="currency">
+          <select className="input" name="currency" defaultValue={DEFAULT_CURRENCY}>
             {CURRENCIES.map((currency) => (
               <option key={currency}>{currency}</option>
             ))}

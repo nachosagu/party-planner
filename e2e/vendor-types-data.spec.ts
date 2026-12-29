@@ -8,9 +8,9 @@ async function propose(user: TestUser, typeName: string): Promise<string> {
     p_city: "Madrid",
     p_phone: "",
     p_email: "",
-    p_currency: "EUR",
+    p_currency: "MXN",
     p_offer: "Photo album",
-    p_price_from: null,
+    p_pricing: null,
     p_type_id: null,
     p_proposed_type: typeName,
   });

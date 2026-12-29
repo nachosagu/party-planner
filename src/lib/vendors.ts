@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pricingSchema } from "@/utils/pricing";
 
 /** Something a real vendor offers, as the search returns it. */
 const vendorIdeaSchema = z.object({
@@ -11,6 +12,7 @@ const vendorIdeaSchema = z.object({
   city: z.string(),
   currency: z.string(),
   priceFrom: z.number().nullable(),
+  pricing: pricingSchema.nullable(),
   source: z.enum(["store", "community"]),
   promotedUntil: z.string().nullable(),
   recommendations: z.number(),

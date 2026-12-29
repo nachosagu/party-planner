@@ -5,6 +5,7 @@ import { useVendorTypes } from "@/hooks/use-vendor-types";
 import { useLanguage, useMessages } from "@/i18n/client";
 import type { PlanItem } from "@/lib/vendor-types";
 import type { VendorIdea } from "@/lib/vendors";
+import type { PartySize } from "@/utils/pricing";
 import { PlaceInput } from "../place-input";
 import { SubmitButton } from "../submit-button";
 import { VendorResults } from "./vendor-results";
@@ -12,6 +13,8 @@ import { VendorResults } from "./vendor-results";
 interface IdeaSearchProps {
   /** What is already in the plan. */
   readonly items: ReadonlyArray<PlanItem>;
+  /** To show what each idea comes to. */
+  readonly party: PartySize;
   readonly hasPlace: boolean;
   /** The vendor is null for something the owner typed, and the type for a vendor whose type isn't approved. */
   readonly addItem: (typeId: string | null, name: string, vendorId: string | null) => Promise<void>;
@@ -23,7 +26,7 @@ type Filter = "all" | "place" | (string & {});
 
 const MAX_TYPE_FILTERS = 6;
 
-export function IdeaSearch({ items, hasPlace, addItem, setPlace }: IdeaSearchProps): ReactElement {
+export function IdeaSearch({ items, party, hasPlace, addItem, setPlace }: IdeaSearchProps): ReactElement {
   const language = useLanguage();
   const { ideas: t, itemFrom } = useMessages().party;
   const { data: types = [] } = useVendorTypes();
@@ -101,6 +104,7 @@ export function IdeaSearch({ items, hasPlace, addItem, setPlace }: IdeaSearchPro
           />
           <VendorResults
             filters={{ text: typed, typeId: filter === "all" ? null : filter }}
+            party={party}
             isPlanned={isPlanned}
             onAdd={addOffer}
           />

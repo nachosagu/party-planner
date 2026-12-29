@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { setEventBudget, setEventStep, setPlacePrice } from "@/app/events/actions";
+import { setEventBudget, setEventStep, setExpectedGuests, setPlacePrice } from "@/app/events/actions";
 import type { EventItemRow, EventRow, ExpenseRow } from "@/lib/database.types";
 import { getLanguage, getMessages } from "@/i18n/server";
 import { CURRENCIES, formatMoney } from "@/lib/format";
@@ -20,7 +20,7 @@ interface DecideStepProps {
 export async function DecideStep({ event, items, types, expenses }: DecideStepProps): Promise<ReactElement> {
   const [language, { party }] = await Promise.all([getLanguage(), getMessages()]);
   const t = party.decide;
-  const { left, other, unpriced } = partyCost(event, items, expenses);
+  const { total, left, other, unpriced } = partyCost(event, items, expenses);
   const money = (amount: number): string => formatMoney(amount, event.currency, language);
   return (
     <section aria-labelledby="decide-heading">
@@ -43,6 +43,21 @@ export async function DecideStep({ event, items, types, expenses }: DecideStepPr
           </AutoSelect>
         </label>
       </form>
+      <form action={setExpectedGuests.bind(null, event.id)} className="mt-4 max-w-sm">
+        <label className="field">
+          {t.people}
+          <AutoPrice
+            className="input w-full"
+            name="expected_guests"
+            savedValue={event.expected_guests}
+            placeholder={t.peopleHint}
+            inputMode="numeric"
+            min="1"
+            max="100000"
+            step="1"
+          />
+        </label>
+      </form>
 
       <ul className="mt-6 divide-y divide-line">
         {event.location && (
@@ -52,7 +67,7 @@ export async function DecideStep({ event, items, types, expenses }: DecideStepPr
             </p>
           </PriceRow>
         )}
-        {groupByType(items, types).flatMap((group) => group.items.map((item) => <DecideItem key={item.id} item={item} />))}
+        {groupByType(items, types).flatMap((group) => group.items.map((item) => <DecideItem key={item.id} item={item} event={event} />))}
         {expenses.length > 0 && (
           <li className="flex justify-between gap-3 py-3">
             <span>{t.otherCosts}</span>
@@ -63,6 +78,7 @@ export async function DecideStep({ event, items, types, expenses }: DecideStepPr
 
       <div className="sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-background py-3">
         <div role="status" aria-label={t.total}>
+          <p className="text-sm tabular-nums">{t.estimated(money(total))}</p>
           <p className={`text-lg font-semibold tabular-nums ${left < 0 ? "text-danger" : ""}`}>
             {left < 0 ? t.over(money(-left)) : t.left(money(left))}
           </p>

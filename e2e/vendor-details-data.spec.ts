@@ -73,7 +73,7 @@ test("a type proposed for someone else's vendor counts for who proposed it", asy
   const name = newTypeName();
   for (const [user, offer] of [[ana, "Album"], [ben, "Video"]] as const) {
     const added = await user.db.rpc("add_vendor_offer", {
-      p_vendor_id: vendor.id, p_offer: offer, p_price_from: null, p_type_id: null, p_proposed_type: name,
+      p_vendor_id: vendor.id, p_offer: offer, p_pricing: null, p_type_id: null, p_proposed_type: name,
     });
     expect(added.error).toBeNull();
   }

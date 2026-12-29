@@ -24,7 +24,13 @@ export async function GuestList({ event, guests }: GuestListProps): Promise<Reac
   return (
     <FoldSection
       heading={t.title}
-      summary={guests.length === 0 ? t.nobody : t.summary(coming, waiting)}
+      summary={
+        event.expected_guests !== null
+          ? t.expected(event.expected_guests, coming, waiting)
+          : guests.length === 0
+            ? t.nobody
+            : t.summary(coming, waiting)
+      }
       isEmpty={guests.length === 0}
     >
       <CopyLink path={`/rsvp/${event.rsvp_token}`} label={t.copyOpenLink} />

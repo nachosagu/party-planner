@@ -13,8 +13,9 @@ export function formatMoney(amount: number, currency: string, language: Language
   return new Intl.NumberFormat(LOCALES[language], { style: "currency", currency }).format(amount);
 }
 
-/** The first one is the default. */
-export const CURRENCIES = ["EUR", "USD", "GBP", "MXN", "ARS", "COP", "CLP"];
+/** Preselected for anything new. The database has the same default. */
+export const DEFAULT_CURRENCY = "MXN";
+export const CURRENCIES = [DEFAULT_CURRENCY, "EUR", "USD", "GBP", "ARS", "COP", "CLP"];
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const isUuid = (value: string) => UUID.test(value);

@@ -1,9 +1,12 @@
+import { count } from "../plural";
 import type { guestsEs } from "./guests.es";
 
 export const guestsEn: typeof guestsEs = {
   title: "Guests",
   nobody: "Nobody yet",
   summary: (coming, waiting) => `${coming} coming, ${waiting} yet to reply`,
+  expected: (people, coming, waiting) =>
+    `${count(people, "person", "people")} expected · ${coming} confirmed${waiting > 0 ? ` · ${waiting} yet to reply` : ""}`,
   copyOpenLink: "Copy open invite link",
   copyLink: "Copy link",
   linkHint: "Share the open link with a group, or copy a guest’s own link to invite them by name.",

@@ -22,6 +22,7 @@ const party: EventRow = {
   created_at: "2026-12-01T10:00:00Z",
   step: "ideas",
   place_price: null,
+  expected_guests: null,
 };
 
 const dateField = (): HTMLInputElement => screen.getByLabelText("Date and time");

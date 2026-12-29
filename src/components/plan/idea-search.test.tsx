@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { Activity, type ComponentProps, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/i18n/client";
+import type { Pricing } from "@/utils/pricing";
 import { IdeaSearch } from "./idea-search";
 
 const LUIGI = "11111111-1111-4111-8111-111111111111";
@@ -20,6 +21,7 @@ const offer = (vendorId: string, vendorName: string, typeId: string, name: strin
   city: "Madrid",
   currency: "EUR",
   priceFrom: null as number | null,
+  pricing: null as Pricing | null,
   source: "community",
   promotedUntil: null as string | null,
   recommendations: 0,
@@ -54,7 +56,7 @@ type Props = ComponentProps<typeof IdeaSearch>;
 const noSave = async (): Promise<void> => {};
 
 function ideaSearch(props: Partial<Props> = {}): ReactElement {
-  return <IdeaSearch items={[]} hasPlace={false} addItem={noSave} setPlace={noSave} {...props} />;
+  return <IdeaSearch items={[]} party={{ currency: "EUR", expected_guests: null }} hasPlace={false} addItem={noSave} setPlace={noSave} {...props} />;
 }
 
 function renderWithQueries(ui: ReactElement): ReturnType<typeof render> {
@@ -109,6 +111,25 @@ describe("IdeaSearch", () => {
     expect(luigi).not.toContain("Promoted");
     expect(mario).toContain("Store");
     expect(mario).toContain("1 recommendation");
+  });
+
+  it("shows each kind of price, and what it comes to for the party", async () => {
+    respond([
+      { ...pizza, pricing: { kind: "person", price: 12 }, priceFrom: null },
+      { ...otherPizza, pricing: { kind: "range", ranges: [{ from: 25, to: 50, price: 400 }, { from: 51, to: 100, price: 700 }] } },
+      { ...karaoke, pricing: { kind: "item", price: 90 } },
+    ]);
+    renderWithQueries(ideaSearch({ party: { currency: "EUR", expected_guests: 60 } }));
+
+    await screen.findByRole("button", { name: "Add Pizza from Luigi’s" });
+    const [luigi, mario, star] = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
+
+    expect(luigi).toContain("€12.00 per person");
+    expect(luigi).toContain("€720.00 for 60 people");
+    expect(mario).toContain("25–50 people: €400.00");
+    expect(mario).toContain("€700.00 for 60 people");
+    expect(star).toContain("€90.00 each");
+    expect(star).not.toContain("for 60 people");
   });
 
   it("asks the catalogue for the typed text and the chosen type", async () => {

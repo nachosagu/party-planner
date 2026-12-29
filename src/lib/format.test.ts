@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as format from "./format";
 import { formatDate, formatMoney } from "./format";
 
 /** Intl separates amounts with special spaces that look like normal ones. */
@@ -11,6 +12,14 @@ describe("formatMoney", () => {
     { lang: "en", currency: "USD", expected: "$80.00" },
   ] as const)("writes $currency in $lang", ({ lang, currency, expected }) => {
     expect(plainSpaces(formatMoney(80, currency, lang))).toBe(expected);
+  });
+});
+
+describe("currencies", () => {
+  it("preselects Mexican pesos and still offers the others", () => {
+    expect(format).toMatchObject({ DEFAULT_CURRENCY: "MXN" });
+    expect(format.CURRENCIES[0]).toBe("MXN");
+    expect(format.CURRENCIES).toContain("EUR");
   });
 });
 

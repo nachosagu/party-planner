@@ -1,7 +1,11 @@
+import { count } from "../plural";
+
 export const guestsEs = {
   title: "Invitados",
   nobody: "Nadie todavía",
   summary: (coming: number, waiting: number) => `${coming} ${coming === 1 ? "viene" : "vienen"}, ${waiting} sin responder`,
+  expected: (people: number, coming: number, waiting: number) =>
+    `${count(people, "persona prevista", "personas previstas")} · ${count(coming, "confirmada", "confirmadas")}${waiting > 0 ? ` · ${waiting} sin responder` : ""}`,
   copyOpenLink: "Copiar enlace abierto",
   copyLink: "Copiar enlace",
   linkHint: "Comparte el enlace abierto con un grupo, o copia el enlace propio de un invitado para invitarlo por su nombre.",

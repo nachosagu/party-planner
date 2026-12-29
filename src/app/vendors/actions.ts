@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { VendorField } from "@/lib/database.types";
 import { requireUser } from "@/lib/supabase/server";
+import { readPricing, type Pricing } from "@/utils/pricing";
 import { cleanDetail } from "@/utils/vendor-details";
 
 // Row-level security and database constraints check who can add what.
@@ -13,7 +14,6 @@ const offerSchema = z.object({
   /** One of these two has a value. */
   type_id: z.string(),
   proposed_type: z.string().trim(),
-  price_from: z.string().trim(),
 });
 const vendorSchema = offerSchema.extend({
   name: z.string().trim(),
@@ -24,9 +24,16 @@ const vendorSchema = offerSchema.extend({
   is_store: z.string().optional(),
 });
 
-const offerValues = (offer: z.infer<typeof offerSchema>) => ({
+function pricingOf(form: FormData): Pricing | null {
+  const pricing = readPricing(form);
+  // The form already explains this before sending.
+  if (pricing === "invalid") throw new Error("Could not save: invalid price");
+  return pricing;
+}
+
+const offerValues = (offer: z.infer<typeof offerSchema>, form: FormData) => ({
   p_offer: offer.offer,
-  p_price_from: offer.price_from === "" ? null : Number(offer.price_from),
+  p_pricing: pricingOf(form),
   p_type_id: offer.type_id || null,
   p_proposed_type: offer.proposed_type || null,
 });
@@ -41,7 +48,7 @@ export async function createVendor(form: FormData): Promise<string> {
     p_phone: vendor.phone,
     p_email: vendor.email,
     p_currency: vendor.currency,
-    ...offerValues(vendor),
+    ...offerValues(vendor, form),
   });
   if (error) throw new Error(`Could not save: ${error.message}`);
   return data;
@@ -52,11 +59,18 @@ export type AddOfferResult = "added" | "repeated";
 export async function addVendorOffer(vendorId: string, form: FormData): Promise<AddOfferResult> {
   const { supabase } = await requireUser();
   const offer = offerSchema.parse(Object.fromEntries(form));
-  const { error } = await supabase.rpc("add_vendor_offer", { p_vendor_id: vendorId, ...offerValues(offer) });
+  const { error } = await supabase.rpc("add_vendor_offer", { p_vendor_id: vendorId, ...offerValues(offer, form) });
   if (error?.code === "23505") return "repeated";
   if (error) throw new Error(`Could not save: ${error.message}`);
   refresh();
   return "added";
+}
+
+export async function setOfferPricing(offerId: string, form: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("set_offer_pricing", { p_offer_id: offerId, p_pricing: pricingOf(form) });
+  if (error) throw new Error(`Could not save: ${error.message}`);
+  refresh();
 }
 
 /** `pending` means that a moderator has to accept the change first. */

@@ -61,6 +61,13 @@ export async function setPlacePrice(id: string, form: FormData): Promise<void> {
   refresh();
 }
 
+export async function setExpectedGuests(id: string, form: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  const expected_guests = optionalAmount(form, "expected_guests");
+  check((await supabase.from("events").update({ expected_guests }).eq("id", id)).error);
+  refresh();
+}
+
 export async function setEventPlace(id: string, form: FormData): Promise<void> {
   const { supabase } = await requireUser();
   const place = { location: text(form, "location"), location_place_id: text(form, "location_place_id") };
@@ -76,7 +83,7 @@ export async function deleteEvent(id: string) {
 
 /**
  * Adds something the owner brings, with a type, or something a vendor offers. The latter gets its type from the
- * offer, and also brings the vendor's name and contact, ready for the planning step.
+ * offer, and also brings its price, and the vendor's name and contact, ready for the planning step.
  */
 export async function addEventItem(
   eventId: string,
@@ -88,12 +95,15 @@ export async function addEventItem(
   let source: Partial<EventItemRow> = { type_id: typeId };
   if (vendorId !== null) {
     const [vendor, offer] = await Promise.all([
-      supabase.from("vendors").select("name, phone, email").eq("id", vendorId).single(),
-      supabase.from("vendor_offers").select("type_id").eq("vendor_id", vendorId).eq("name", name).single(),
+      supabase.from("vendors").select("name, phone, email, currency").eq("id", vendorId).single(),
+      supabase.from("vendor_offers").select("type_id, pricing").eq("vendor_id", vendorId).eq("name", name).single(),
     ]);
     check(vendor.error ?? offer.error);
+    const pricing = offer.data?.pricing ?? null;
     source = {
       type_id: offer.data?.type_id ?? null,
+      pricing,
+      pricing_currency: pricing && (vendor.data?.currency ?? null),
       vendor_id: vendorId,
       vendor_name: vendor.data?.name ?? "",
       vendor_contact: vendor.data?.phone || vendor.data?.email || "",
@@ -112,6 +122,12 @@ export async function addEventItem(
 export async function setItemPrice(id: string, form: FormData): Promise<void> {
   const { supabase } = await requireUser();
   check((await supabase.from("event_items").update({ price: optionalAmount(form, "price") }).eq("id", id)).error);
+  refresh();
+}
+
+export async function setItemQuantity(id: string, form: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  check((await supabase.from("event_items").update({ quantity: amount(form, "quantity") }).eq("id", id)).error);
   refresh();
 }
 

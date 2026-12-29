@@ -4,17 +4,19 @@ import { useVendorSearch } from "@/hooks/use-vendor-search";
 import { useMessages } from "@/i18n/client";
 import type { VendorFilters } from "@/lib/vendor-queries";
 import type { VendorIdea } from "@/lib/vendors";
+import type { PartySize } from "@/utils/pricing";
 import { IdeaList } from "./idea-list";
 
 interface VendorResultsProps {
   readonly filters: VendorFilters;
+  readonly party: PartySize;
   readonly isPlanned: (idea: VendorIdea) => boolean;
   readonly onAdd: (idea: VendorIdea) => Promise<void>;
 }
 
 /** What vendors offer for a search, and a way to add a vendor that is missing. */
-export function VendorResults({ filters, isPlanned, onAdd }: VendorResultsProps): ReactElement {
-  const { party, vendors } = useMessages();
+export function VendorResults({ filters, party, isPlanned, onAdd }: VendorResultsProps): ReactElement {
+  const { party: texts, vendors } = useMessages();
   const { form, search: t } = vendors;
   const search = useVendorSearch(filters);
   const newIdeas = search.status === "found" ? search.ideas.filter((idea) => !isPlanned(idea)) : [];
@@ -32,9 +34,9 @@ export function VendorResults({ filters, isPlanned, onAdd }: VendorResultsProps)
       {search.status === "found" &&
         (search.ideas.length > 0 ? (
           newIdeas.length > 0 ? (
-            <IdeaList ideas={newIdeas} onAdd={onAdd} />
+            <IdeaList ideas={newIdeas} party={party} onAdd={onAdd} />
           ) : (
-            <p className="text-muted">{party.ideas.alreadyPlanned}</p>
+            <p className="text-muted">{texts.ideas.alreadyPlanned}</p>
           )
         ) : (
           search.text !== null && (

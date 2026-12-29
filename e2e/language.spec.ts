@@ -29,7 +29,7 @@ test("opens in Spanish and remembers a switch to English through signing in", as
   await expect(page).toHaveTitle("Tus fiestas | Party Planner");
 });
 
-test("plans a party in Spanish and in euros", async ({ page, user }) => {
+test("plans a party in Spanish and in Mexican pesos", async ({ page, user }) => {
   expect(user.cookies.length).toBeGreaterThan(0);
   const main = page.getByRole("main");
   await page.goto("/events/new");
@@ -44,11 +44,11 @@ test("plans a party in Spanish and in euros", async ({ page, user }) => {
   await page.getByRole("link", { name: "Listo · 1 en tu plan" }).click();
   await page.getByRole("button", { name: "Decidir qué se queda" }).click();
 
-  await expect(page.getByLabel("Moneda").last()).toHaveValue("EUR");
+  await expect(page.getByLabel("Moneda").last()).toHaveValue("MXN");
   await page.getByLabel("Tu presupuesto").fill("200");
   await page.getByLabel("Precio de Tortilla").fill("80");
   await page.getByLabel("Precio de Tortilla").blur();
-  await expect(page.getByRole("status", { name: "Total" })).toContainText(/Quedan 120,00\s€/);
+  await expect(page.getByRole("status", { name: "Total" })).toContainText(/Quedan 120,00\sMXN/);
   await expectFitsSmallScreens(page, main);
   await page.getByRole("button", { name: "Empezar a organizar" }).click();
 
@@ -100,15 +100,15 @@ test("adds and recommends a vendor in Spanish", async ({ page, user }) => {
   await page.getByLabel("¿Qué ofrece?").fill("Tarta");
   await page.getByRole("combobox", { name: "Tipo", exact: true }).fill("comida");
   await page.getByRole("option", { name: "Comida", exact: true }).click();
-  await page.getByLabel("Precio desde (opcional)").fill("80");
-  await expect(page.getByLabel("Moneda")).toHaveValue("EUR");
+  await page.getByLabel("Precio de cada uno (opcional)").fill("80");
+  await expect(page.getByLabel("Moneda")).toHaveValue("MXN");
   await expectFitsSmallScreens(page, page.locator("header, main, footer"));
   await page.getByRole("button", { name: "Añadir proveedor" }).click();
 
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Comunidad");
   await expect(page.getByRole("main")).toContainText("0 recomendaciones");
-  await expect(page.getByRole("main")).toContainText(/Desde 80,00\s€/);
+  await expect(page.getByRole("main")).toContainText(/80,00\sMXN cada uno/);
   await page.getByRole("button", { name: "Recomendar a un amigo" }).click();
   await expect(page.getByRole("textbox", { name: "Enlace para tu amigo" })).toHaveValue(/\/recommend\//);
   await expectFitsSmallScreens(page, page.locator("header, main, footer"));

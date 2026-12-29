@@ -1,4 +1,6 @@
 // Mirrors supabase/migrations. Regenerate with `supabase gen types typescript`.
+import type { Pricing } from "@/utils/pricing";
+
 export type RsvpStatus = "pending" | "yes" | "maybe" | "no";
 export type TaskKind = "todo" | "shopping";
 export type ContactKind = "adult" | "child";
@@ -32,6 +34,8 @@ export type EventRow = {
   collaborator_token: string;
   step: PartyStep;
   place_price: number | null;
+  /** What prices per person or by group size are calculated with. */
+  expected_guests: number | null;
   created_at: string;
 };
 export type CollaboratorRow = {
@@ -79,7 +83,12 @@ export type EventItemRow = {
   /** Null until a moderator approves the vendor's proposed type. */
   type_id: string | null;
   name: string;
+  /** Typed by the planners. It wins over the vendor's pricing. */
   price: number | null;
+  quantity: number;
+  /** The vendor's, as it was when the item was added. */
+  pricing: Pricing | null;
+  pricing_currency: string | null;
   kept: boolean;
   vendor_id: string | null;
   vendor_name: string;
@@ -111,7 +120,9 @@ export type VendorOfferRow = {
   vendor_id: string;
   type_id: string | null;
   name: string;
+  /** From before there was exact pricing. */
   price_from: number | null;
+  pricing: Pricing | null;
   created_at: string;
 };
 export type VendorTypeRow = {
@@ -134,7 +145,7 @@ export type VendorChangeRow = {
 /** Only reachable by moderators through functions. */
 type VendorTypeProposalRow = { id: string; name: string; status: ProposalStatus; type_id: string | null; created_at: string };
 export type VendorSearchRow = Pick<VendorRow, "city" | "currency" | "source" | "promoted_until" | "recommendations"> &
-  Pick<VendorOfferRow, "vendor_id" | "type_id" | "name" | "price_from"> & { offer_id: string; vendor_name: string };
+  Pick<VendorOfferRow, "vendor_id" | "type_id" | "name" | "price_from" | "pricing"> & { offer_id: string; vendor_name: string };
 export type TaskRow = {
   id: string;
   event_id: string;
@@ -225,7 +236,7 @@ export type Database = {
           p_email: string;
           p_currency: string;
           p_offer: string;
-          p_price_from: number | null;
+          p_pricing: Pricing | null;
           p_type_id: string | null;
           p_proposed_type: string | null;
         };
@@ -239,12 +250,14 @@ export type Database = {
         Args: {
           p_vendor_id: string;
           p_offer: string;
-          p_price_from: number | null;
+          p_pricing: Pricing | null;
           p_type_id: string | null;
           p_proposed_type: string | null;
         };
         Returns: string;
       };
+      editable_offers: { Args: { p_vendor_id: string }; Returns: string[] };
+      set_offer_pricing: { Args: { p_offer_id: string; p_pricing: Pricing | null }; Returns: undefined };
       list_vendor_changes: { Args: Record<never, never>; Returns: VendorChangeRow[] };
       decide_vendor_change: { Args: { p_change_id: string; p_accept: boolean }; Returns: undefined };
       undo_vendor_change: { Args: { p_change_id: string }; Returns: undefined };

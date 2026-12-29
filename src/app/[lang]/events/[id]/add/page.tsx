@@ -25,7 +25,7 @@ async function AddIdeas({ params }: { readonly params: Promise<{ id: string }> }
   if (!isUuid(id)) notFound();
 
   const [event, items] = await Promise.all([
-    supabase.from("events").select("title, location").eq("id", id).maybeSingle(),
+    supabase.from("events").select("title, location, currency, expected_guests").eq("id", id).maybeSingle(),
     supabase.from("event_items").select("type_id, name, vendor_id").eq("event_id", id),
   ]);
   const error = event.error ?? items.error;
@@ -47,6 +47,7 @@ async function AddIdeas({ params }: { readonly params: Promise<{ id: string }> }
       <p className="mt-1 mb-6 text-muted">{party.ideas.intro}</p>
       <IdeaSearch
         items={planned}
+        party={event.data}
         hasPlace={location !== ""}
         addItem={addEventItem.bind(null, id)}
         setPlace={setEventPlace.bind(null, id)}

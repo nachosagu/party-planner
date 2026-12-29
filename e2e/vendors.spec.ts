@@ -30,7 +30,7 @@ test("adds a missing vendor to the catalogue and then to a party", async ({ page
   await page.getByLabel("What do they offer?").fill("Pizza");
   await page.getByRole("combobox", { name: "Type", exact: true }).fill("food");
   await page.getByRole("option", { name: "Food", exact: true }).click();
-  await page.getByLabel("Price from (optional)").fill("80");
+  await page.getByLabel("Price of each one (optional)").fill("80");
   await page.getByRole("button", { name: "Add vendor" }).click();
 
   // Its own page.

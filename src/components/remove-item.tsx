@@ -1,9 +1,9 @@
 import type { ReactElement } from "react";
-import { removeItem } from "@/app/events/actions";
+import { removeItem, type RemovableTable } from "@/app/events/actions";
 import { SubmitButton } from "./submit-button";
 
 interface RemoveItemProps {
-  readonly table: "guests" | "tasks" | "expenses";
+  readonly table: RemovableTable;
   readonly id: string;
   readonly name: string;
 }

@@ -6,7 +6,7 @@ test("plans a family with a kid who has no phone and invites them to a party", a
     { name: "Luis Pérez", phone: "" },
   ]);
   expect(contacts.error).toBeNull();
-  const event = await user.db.from("events").insert({ title: "Birthday", starts_at: "2027-03-05T18:00" }).select("id").single();
+  const event = await user.db.from("events").insert({ title: "Birthday", starts_at: "2027-03-05T18:00", step: "planning" }).select("id").single();
 
   await page.goto("/events");
   await page.getByRole("link", { name: "Contacts" }).click();
@@ -24,9 +24,10 @@ test("plans a family with a kid who has no phone and invites them to a party", a
   await expect(group).toContainText("Sofi");
 
   await page.goto(`/events/${event.data?.id}`);
+  await page.getByRole("heading", { name: "Guests" }).click();
   await page.getByText("Invite from contacts").click();
   await page.getByRole("checkbox", { name: /The Garcías/ }).check();
-  await expectFitsSmallScreens(page, page.getByRole("group").filter({ hasText: "Invite from contacts" }));
+  await expectFitsSmallScreens(page, page.getByRole("group").filter({ hasText: "Invite from contacts" }).last());
   await page.getByRole("button", { name: "Invite 1" }).click();
 
   await expect(page.getByRole("combobox", { name: "Reply from The Garcías" })).toBeVisible();

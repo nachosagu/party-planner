@@ -18,6 +18,8 @@ const party: EventRow = {
   budget: 0,
   rsvp_token: "33333333-3333-4333-8333-333333333333",
   created_at: "2026-12-01T10:00:00Z",
+  step: "ideas",
+  place_price: null,
 };
 
 const dateField = (): HTMLInputElement => screen.getByLabelText("Date and time");
@@ -93,5 +95,35 @@ describe("EventForm date and time", () => {
     rerender(page("visible"));
 
     expect(dateField().value).toBe("2027-01-30T20:00");
+  });
+});
+
+describe("EventForm fields", () => {
+  it("asks only for a name and a date for a new party", () => {
+    render(<EventForm action={save} />);
+
+    expect(screen.getByLabelText("Party name")).toBeTruthy();
+    expect(dateField()).toBeTruthy();
+    expect(screen.queryByLabelText("Budget")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByLabelText("Details for guests")).toBeNull();
+  });
+
+  it("shows a currency that was set elsewhere on the page", () => {
+    const { rerender } = render(<EventForm action={save} event={party} />);
+
+    rerender(<EventForm action={save} event={{ ...party, currency: "GBP" }} />);
+
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Currency" }).value).toBe("GBP");
+  });
+});
+
+describe("EventForm place", () => {
+  it("shows a place that was set elsewhere on the page", () => {
+    const { rerender } = render(<EventForm action={save} event={party} />);
+
+    rerender(<EventForm action={save} event={{ ...party, location: "Retiro Park" }} />);
+
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: "Place" }).value).toBe("Retiro Park");
   });
 });

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { PlaceSuggestion } from "@/app/api/places/route";
 
 const MAX_LENGTH = 300;
+const MIN_SEARCH_LENGTH = 3;
 
 async function getPlaces<T>(params: Record<string, string>, signal: AbortSignal): Promise<T> {
   const response = await fetch(`/api/places?${new URLSearchParams(params)}`, { signal });
@@ -18,9 +19,12 @@ async function getPlaces<T>(params: Record<string, string>, signal: AbortSignal)
 export function PlaceInput({
   defaultValue = "",
   defaultPlaceId = "",
+  searchOnOpen = false,
 }: {
   defaultValue?: string;
   defaultPlaceId?: string;
+  /** Focuses the field and searches for its text right away. */
+  searchOnOpen?: boolean;
 }) {
   const id = useId();
   const [value, setValue] = useState(defaultValue);
@@ -58,12 +62,16 @@ export function PlaceInput({
     setPlaceId("");
     setActive(-1);
     const q = text.trim();
-    if (q.length < 3) {
+    if (q.length < MIN_SEARCH_LENGTH) {
       cancelPending();
       setSuggestions([]);
       close();
       return;
     }
+    searchSoon(q);
+  }
+
+  function searchSoon(q: string) {
     const signal = startRequest();
     timer.current = setTimeout(async () => {
       try {
@@ -100,6 +108,12 @@ export function PlaceInput({
     }
   }
 
+  const onOpen = useEffectEvent(() => {
+    const q = value.trim();
+    if (searchOnOpen && !placeId && q.length >= MIN_SEARCH_LENGTH) searchSoon(q);
+  });
+  useEffect(() => onOpen(), []);
+
   function onKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing || suggestions.length === 0) return;
     const count = suggestions.length;
@@ -131,6 +145,7 @@ export function PlaceInput({
           maxLength={MAX_LENGTH}
           placeholder="Search for a venue or address"
           autoComplete="off"
+          autoFocus={searchOnOpen}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={showList}

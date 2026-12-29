@@ -18,33 +18,42 @@ export function EventForm({
         <input className="input" name="title" defaultValue={event?.title} maxLength={120} required />
       </label>
       <StartsAtInput savedValue={event?.starts_at.slice(0, 16)} />
-      <PlaceInput defaultValue={event?.location} defaultPlaceId={event?.location_place_id} />
-      <label className="field">
-        Details for guests
-        <textarea className="input" name="description" rows={4} defaultValue={event?.description} maxLength={2000} />
-      </label>
-      <div className="grid grid-cols-2 gap-4">
-        <label className="field">
-          Budget
-          <input
-            className="input"
-            type="number"
-            name="budget"
-            min="0"
-            max="9999999999"
-            step="0.01"
-            defaultValue={event?.budget ?? 0}
+      {event && (
+        <>
+          {/* The place can also be set outside this form, so start over when the saved one changes. */}
+          <PlaceInput
+            key={`${event.location}|${event.location_place_id}`}
+            defaultValue={event.location}
+            defaultPlaceId={event.location_place_id}
           />
-        </label>
-        <label className="field">
-          Currency
-          <select className="input" name="currency" defaultValue={event?.currency ?? "USD"}>
-            {CURRENCIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-      </div>
+          <label className="field">
+            Details for guests
+            <textarea className="input" name="description" rows={4} defaultValue={event.description} maxLength={2000} />
+          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <label className="field">
+              Budget
+              <input
+                className="input"
+                type="number"
+                name="budget"
+                min="0"
+                max="9999999999"
+                step="0.01"
+                defaultValue={event.budget}
+              />
+            </label>
+            <label className="field">
+              Currency
+              <select className="input" name="currency" key={event.currency} defaultValue={event.currency}>
+                {CURRENCIES.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </>
+      )}
       <SubmitButton className="btn justify-self-start">{event ? "Save changes" : "Create party"}</SubmitButton>
     </form>
   );

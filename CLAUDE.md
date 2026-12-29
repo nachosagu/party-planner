@@ -1,7 +1,26 @@
-# Project Standards: TDD, TypeScript, React (Mobile-First), React Query & E2E
+# Project Standards: Plan-First, TDD, TypeScript, React (Mobile-First), React Query & E2E
 
-## 1. Core Workflow: Strict Test-Driven Development (TDD)
-You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or behavioral change. **Never write production code before writing a failing test.**
+## 1. Mandatory Plan-First Gate (Before Any Code)
+**NEVER create, edit, or delete any files (including test files) until you have presented a clear implementation plan and received explicit user approval.**
+
+### Required Plan Format
+Before writing any code for a feature, bug fix, or refactor, output a concise plan covering:
+1. **Goal & User Flow:** Summary of the expected behavior from a mobile-first user perspective.
+2. **Proposed File & Component Breakdown:**
+   - Exact files to create or modify (`e2e/*.spec.ts`, `*.test.ts(x)`, hooks, query factories, components).
+   - How `.tsx` components will stay **under 300 lines** (splitting containers, presentational components, and custom hooks).
+3. **Data & React Query Strategy:** Query keys, `queryOptions` factories, custom hooks, and cache invalidation rules.
+4. **TDD Test Plan (Red Phase Preview):**
+   - **E2E Scenarios:** Full user flows to test across mobile (`375x812`) and desktop viewports.
+   - **Unit & Integration Cases:** Hook behavior, state transitions, edge cases, and error states.
+5. **Open Questions / Trade-offs:** Any ambiguities or architectural choices needing user input.
+
+**Stop after presenting the plan and wait for the user to approve or tweak it.** Only proceed to the TDD `RED` phase once approved.
+
+---
+
+## 2. Core Workflow: Strict Test-Driven Development (TDD)
+Once the plan is approved, you MUST follow the **Red-Green-Refactor** cycle. **Never write production code before writing a failing test.**
 
 ### Step-by-Step Execution Protocol
 1. **RED (Write Failing Tests First)**
@@ -21,7 +40,7 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 
 ---
 
-## 2. Testing Strategy: Unit, Integration & E2E
+## 3. Testing Strategy: Unit, Integration & E2E
 - **Test Behavior, Not Implementation:** Assert on rendered UI, public interfaces, return values, URL transitions, and network/persistence outcomes—never internal state or hook internals.
 - **Locator & Query Priority (RTL & Playwright/Cypress):**
   - Query elements by user-facing accessible roles and labels (`getByRole`, `getByLabel`, `getByText`).
@@ -37,7 +56,7 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 
 ---
 
-## 3. TypeScript Best Practices
+## 4. TypeScript Best Practices
 - **Strict Type Safety:**
   - Assume `strict: true`, `noUncheckedIndexedAccess: true`, and `exactOptionalPropertyTypes: true`.
   - **Never use `any`.** Use `unknown` for external/untrusted data and narrow it with type guards or schema validation (e.g., Zod).
@@ -52,7 +71,7 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 
 ---
 
-## 4. React Component Boundaries & Mobile-First UI
+## 5. React Component Boundaries & Mobile-First UI
 - **Mobile-First Styling & Layout:**
   - **Design for small screens first (`320px–375px`):** Write base styles/classes for mobile viewports by default, and layer larger layouts progressively using min-width breakpoints (`sm:`, `md:`, `lg:` / `@media (min-width: ...)`). Never write desktop-first overrides (`max-width`).
   - **Touch-Friendly Targets:** Ensure all interactive controls (buttons, links, inputs, toggles) have a minimum touch target of `44x44px` with adequate spacing to prevent mis-taps.
@@ -72,7 +91,7 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 
 ---
 
-## 5. TanStack Query (React Query) Best Practices
+## 6. TanStack Query (React Query) Best Practices
 - **Centralized Query Keys & Factories:**
   - Never inline raw array keys in components. Define a typed query key factory per domain (e.g., `orderKeys.all`, `orderKeys.list(filters)`, `orderKeys.detail(id)`).
   - Use `queryOptions(...)` helpers to colocate `queryKey` and `queryFn` for type-safe reuse across hooks, prefetching, and cache reads.
@@ -90,7 +109,7 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 
 ---
 
-## 6. Verification & Completion Checklist
+## 7. Verification & Completion Checklist
 Before finishing any task, execute and confirm all checks pass:
 1. Verify no `.tsx` component file exceeds **300 lines**.
 2. Verify UI layouts follow **mobile-first** rules (base mobile styles, `min-width` breakpoints, `>=44px` touch targets, no horizontal overflow).

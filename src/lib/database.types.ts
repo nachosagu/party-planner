@@ -2,6 +2,9 @@
 export type RsvpStatus = "pending" | "yes" | "maybe" | "no";
 export type TaskKind = "todo" | "shopping";
 export type ContactKind = "adult" | "child";
+export type PartyStep = "ideas" | "deciding" | "planning";
+export type VendorStatus = "to_contact" | "contacted" | "booked";
+export type ItemCategory = "food" | "snack" | "entertainment";
 
 export type EventRow = {
   id: string;
@@ -14,6 +17,8 @@ export type EventRow = {
   currency: string;
   budget: number;
   rsvp_token: string;
+  step: PartyStep;
+  place_price: number | null;
   created_at: string;
 };
 export type GuestRow = {
@@ -48,6 +53,18 @@ export type ContactGroupMemberRow = {
   group_id: string;
   contact_id: string;
   owner_id: string;
+};
+export type EventItemRow = {
+  id: string;
+  event_id: string;
+  category: ItemCategory;
+  name: string;
+  price: number | null;
+  kept: boolean;
+  vendor_name: string;
+  vendor_contact: string;
+  vendor_status: VendorStatus;
+  created_at: string;
 };
 export type TaskRow = {
   id: string;
@@ -85,6 +102,7 @@ export type Database = {
       contacts: Table<ContactRow, "name">;
       contact_groups: Table<ContactGroupRow, "name">;
       contact_group_members: Table<ContactGroupMemberRow, "group_id" | "contact_id">;
+      event_items: Table<EventItemRow, "event_id" | "category" | "name">;
       tasks: Table<TaskRow, "event_id" | "title">;
       expenses: Table<ExpenseRow, "event_id" | "label">;
     };
@@ -115,7 +133,7 @@ export type Database = {
         Returns: undefined;
       };
     };
-    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind; contact_kind: ContactKind };
+    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind; contact_kind: ContactKind; item_category: ItemCategory; party_step: PartyStep; vendor_status: VendorStatus };
     CompositeTypes: Record<never, never>;
   };
 };

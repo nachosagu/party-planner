@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { AutoSelect } from "./auto-submit";
 import { InvitePicker } from "./contacts/invite-picker";
 import { CopyLink } from "./copy-link";
+import { FoldSection } from "./fold-section";
 import { RemoveItem } from "./remove-item";
 import { SubmitButton } from "./submit-button";
 
@@ -19,16 +20,12 @@ export function GuestList({ event, guests }: GuestListProps): ReactElement {
   const coming = guests.filter((g) => g.status === "yes").reduce((sum, g) => sum + g.party_size, 0);
   const waiting = guests.filter((g) => g.status === "pending").length;
   return (
-    <section>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">Guests</h2>
-          <p className="text-sm text-muted">
-            {coming} coming, {waiting} yet to reply
-          </p>
-        </div>
-        <CopyLink path={`/rsvp/${event.rsvp_token}`} label="Copy open invite link" />
-      </div>
+    <FoldSection
+      heading="Guests"
+      summary={guests.length === 0 ? "Nobody yet" : `${coming} coming, ${waiting} yet to reply`}
+      isEmpty={guests.length === 0}
+    >
+      <CopyLink path={`/rsvp/${event.rsvp_token}`} label="Copy open invite link" />
       <p className="mt-2 text-sm text-muted">
         Share the open link with a group, or copy a guest’s own link to invite them by name.
       </p>
@@ -68,7 +65,7 @@ export function GuestList({ event, guests }: GuestListProps): ReactElement {
         <input className="input flex-1" name="name" aria-label="Guest name" placeholder="Guest name" maxLength={100} required />
         <SubmitButton className="btn-secondary">Add guest</SubmitButton>
       </form>
-    </section>
+    </FoldSection>
   );
 }
 

@@ -7,7 +7,7 @@ export function MapLink({ location, placeId }: { location: string; placeId: stri
       href={`https://www.google.com/maps/search/?${query}`}
       target="_blank"
       rel="noreferrer"
-      className="inline-block py-1 text-sm underline"
+      className="inline-flex min-h-11 items-center text-sm underline"
     >
       Open in Google Maps
     </a>

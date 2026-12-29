@@ -30,7 +30,7 @@ async function EventList() {
     .order("starts_at", { ascending: false });
   if (error) throw new Error(error.message);
   if (events.length === 0) {
-    return <p className="mt-8 text-muted">Nothing planned yet. Create your first party to start a guest list.</p>;
+    return <p className="mt-8 text-muted">Nothing planned yet. Create your first party and fill it with ideas.</p>;
   }
   return (
     <ul className="mt-8 grid gap-4 sm:grid-cols-2">

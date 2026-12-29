@@ -1,0 +1,42 @@
+import type { ReactElement } from "react";
+import type { EventItemRow, EventRow, ExpenseRow, GuestRow, TaskRow } from "@/lib/database.types";
+import { Budget } from "../budget";
+import { GuestList } from "../guest-list";
+import { TaskList } from "../task-list";
+import { VendorItem } from "./vendor-item";
+
+interface PlanningStepProps {
+  readonly event: EventRow;
+  readonly items: ReadonlyArray<EventItemRow>;
+  readonly guests: ReadonlyArray<GuestRow>;
+  readonly tasks: ReadonlyArray<TaskRow>;
+  readonly expenses: ReadonlyArray<ExpenseRow>;
+}
+
+export function PlanningStep({ event, items, guests, tasks, expenses }: PlanningStepProps): ReactElement {
+  const kept = items.filter((item) => item.kept);
+  const booked = kept.filter((item) => item.vendor_status === "booked").length;
+  return (
+    <>
+      <section aria-labelledby="vendors-heading">
+        <h2 id="vendors-heading" className="text-2xl font-semibold">
+          Vendors
+        </h2>
+        <p className="mt-1 text-muted">
+          {kept.length === 0 ? "Nothing to book yet. Add items in the Ideas step." : `${booked} of ${kept.length} booked`}
+        </p>
+        <ul className="mt-3 divide-y divide-line">
+          {kept.map((item) => (
+            <VendorItem key={item.id} item={item} />
+          ))}
+        </ul>
+      </section>
+      <GuestList event={event} guests={guests} />
+      <div className="grid gap-10 md:grid-cols-2">
+        <TaskList eventId={event.id} kind="todo" heading="To do" tasks={tasks} />
+        <TaskList eventId={event.id} kind="shopping" heading="Shopping" tasks={tasks} />
+      </div>
+      <Budget event={event} items={items} expenses={expenses} />
+    </>
+  );
+}

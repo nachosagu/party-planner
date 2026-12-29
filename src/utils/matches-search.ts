@@ -1,4 +1,5 @@
-const plain = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Without accents or capitals, to compare what people write. */
+export const plain = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** True if every word of the search appears in one of the fields, ignoring case and accents. */
 export function matchesSearch(search: string, fields: ReadonlyArray<string>): boolean {

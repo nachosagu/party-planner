@@ -16,8 +16,12 @@ test("goes from ideas to a plan that fits the budget to booking a vendor", async
   }
   await expect(page.getByRole("button", { name: "Decide what to keep" })).toHaveCount(0);
   await page.getByRole("link", { name: "Add ideas" }).click();
-  await page.getByRole("button", { name: "Add Pizza", exact: true }).click();
-  await page.getByRole("button", { name: "Add Karaoke", exact: true }).click();
+  const search = page.getByRole("searchbox", { name: "Search ideas" });
+  await search.fill("Pizza");
+  await page.getByRole("button", { name: "Add “Pizza” to Food" }).click();
+  await expect(search).toHaveValue("");
+  await search.fill("Karaoke");
+  await page.getByRole("button", { name: "Add “Karaoke” to Entertainment" }).click();
   await page.getByRole("link", { name: "Done · 2 in your plan" }).click();
   await page.getByRole("button", { name: "Decide what to keep" }).click();
 
@@ -27,15 +31,15 @@ test("goes from ideas to a plan that fits the budget to booking a vendor", async
   const total = page.getByRole("status", { name: "Total" });
   await page.getByLabel("Your budget").fill("200");
   await page.getByLabel("Your budget").blur();
-  await expect(total).toContainText("$200.00 left");
+  await expect(total).toContainText("€200.00 left");
   await expect(total).toContainText("2 without a price");
   await page.getByLabel("Price of Pizza").fill("150");
   await page.getByLabel("Price of Karaoke").fill("90");
   await page.getByLabel("Price of Karaoke").blur();
-  await expect(total).toContainText("$40.00 over budget");
+  await expect(total).toContainText("€40.00 over budget");
   await expectFitsSmallScreens(page, main);
   await page.getByRole("checkbox", { name: "Keep Karaoke" }).uncheck();
-  await expect(total).toContainText("$50.00 left");
+  await expect(total).toContainText("€50.00 left");
   await page.getByRole("button", { name: "Start planning" }).click();
 
   // Step 3: vendors, and the rest of the planning.
@@ -57,7 +61,7 @@ test("goes from ideas to a plan that fits the budget to booking a vendor", async
   await expect(page.getByRole("checkbox", { name: "Keep Karaoke" })).not.toBeChecked();
   await expect(page.getByLabel("Price of Karaoke")).toHaveValue("90");
   await page.getByRole("checkbox", { name: "Keep Karaoke" }).check();
-  await expect(total).toContainText("$40.00 over budget");
+  await expect(total).toContainText("€40.00 over budget");
   await steps.getByRole("button", { name: "Plan" }).click();
   await expect(vendors).toContainText("1 of 2 booked");
   await page.reload();
@@ -77,6 +81,6 @@ test("counts the place and other costs when deciding", async ({ page, user }) =>
   await page.getByLabel("Price of Retiro Park").fill("300");
   await page.getByLabel("Price of Retiro Park").blur();
 
-  await expect(page.getByRole("status", { name: "Total" })).toContainText("$150.00 left");
+  await expect(page.getByRole("status", { name: "Total" })).toContainText("€150.00 left");
   await expect(page.getByText("Other costs")).toBeVisible();
 });

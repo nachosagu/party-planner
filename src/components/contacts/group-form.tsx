@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactElement } from "react";
+import { useMessages } from "@/i18n/client";
 import { MAX_GROUP_MEMBERS, type Contact, type ContactGroup } from "@/lib/contacts";
 import { matchesSearch } from "@/utils/matches-search";
 import { SubmitButton } from "../submit-button";
@@ -19,6 +20,7 @@ type NewMember = Pick<Contact, "name" | "kind">;
 const EMPTY: NewMember = { name: "", kind: "adult" };
 
 export function GroupForm({ action, contacts, group, onSaved, onCancel }: GroupFormProps): ReactElement {
+  const { common, contacts: t } = useMessages();
   const [search, setSearch] = useState("");
   const [memberIds, setMemberIds] = useState<ReadonlySet<string>>(new Set(group?.members.map((m) => m.id)));
   const [added, setAdded] = useState<ReadonlyArray<NewMember>>([]);
@@ -45,12 +47,12 @@ export function GroupForm({ action, contacts, group, onSaved, onCancel }: GroupF
       }}
     >
       <label className="field">
-        Group name
+        {t.groups.name}
         <input
           className="input"
           name="name"
           defaultValue={group?.name}
-          placeholder="The Garcías"
+          placeholder={t.groups.nameHint}
           maxLength={100}
           pattern=".*\S.*"
           required
@@ -58,7 +60,7 @@ export function GroupForm({ action, contacts, group, onSaved, onCancel }: GroupF
       </label>
 
       <div>
-        <p className="text-sm font-medium">Members ({size})</p>
+        <p className="text-sm font-medium">{t.groups.members(size)}</p>
         <ul className="mt-1 flex flex-wrap gap-2">
           {members.map((m) => (
             <Member key={m.id} member={m} onRemove={() => setMemberIds(toggled(memberIds, m.id))} />
@@ -78,7 +80,7 @@ export function GroupForm({ action, contacts, group, onSaved, onCancel }: GroupF
       {contacts.length > 0 && (
         <div className="grid gap-2">
           <label className="field">
-            Find contacts
+            {t.groups.find}
             <input className="input" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
           <CheckList
@@ -90,13 +92,13 @@ export function GroupForm({ action, contacts, group, onSaved, onCancel }: GroupF
       )}
 
       <fieldset>
-        <legend className="text-sm font-medium">Add someone who isn’t in your contacts</legend>
-        <p className="text-sm text-muted">For example a kid without a phone. They are only saved here.</p>
+        <legend className="text-sm font-medium">{t.groups.addNew}</legend>
+        <p className="text-sm text-muted">{t.groups.addNewHint}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <input
             className="input min-w-40 flex-1"
-            aria-label="Name of someone new"
-            placeholder="Name"
+            aria-label={t.groups.newName}
+            placeholder={t.name}
             maxLength={100}
             value={draft.name}
             onChange={(event) => setDraft({ ...draft, name: event.target.value })}
@@ -111,23 +113,23 @@ export function GroupForm({ action, contacts, group, onSaved, onCancel }: GroupF
             onChange={(event) => setDraft({ ...draft, kind: event.target.value === "child" ? "child" : "adult" })}
           />
           <button type="button" className="btn-secondary" onClick={addDraft}>
-            Add person
+            {t.groups.addPerson}
           </button>
         </div>
       </fieldset>
 
       {size > MAX_GROUP_MEMBERS && (
         <p role="alert" className="text-danger">
-          A group can have at most {MAX_GROUP_MEMBERS} members, because it shares one invitation.
+          {t.groups.tooMany(MAX_GROUP_MEMBERS)}
         </p>
       )}
       <div className="flex gap-4">
         <SubmitButton className="btn" disabled={size === 0 || size > MAX_GROUP_MEMBERS}>
-          Save group
+          {t.groups.save}
         </SubmitButton>
         {onCancel && (
           <button type="button" className="btn-link" onClick={onCancel}>
-            Cancel
+            {common.cancel}
           </button>
         )}
       </div>
@@ -136,14 +138,15 @@ export function GroupForm({ action, contacts, group, onSaved, onCancel }: GroupF
 }
 
 function Member({ member, onRemove }: { readonly member: NewMember; readonly onRemove: () => void }): ReactElement {
+  const { contacts } = useMessages();
   return (
     <li className="flex items-center gap-2 rounded-lg border border-line pl-3 text-sm">
       {member.name}
-      {member.kind === "child" && <span className="text-muted">Kid</span>}
+      {member.kind === "child" && <span className="text-muted">{contacts.kid}</span>}
       <button
         type="button"
         className="min-h-11 min-w-11 cursor-pointer"
-        aria-label={`Remove ${member.name} from the group`}
+        aria-label={contacts.groups.removeMember(member.name)}
         onClick={onRemove}
       >
         ×

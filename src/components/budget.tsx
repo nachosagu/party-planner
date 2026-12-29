@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { addExpense, setExpenseActual } from "@/app/events/actions";
 import type { EventItemRow, EventRow, ExpenseRow } from "@/lib/database.types";
+import { getLanguage, getMessages } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
 import { partyCost } from "@/utils/party-cost";
 import { FoldSection } from "./fold-section";
@@ -13,18 +14,20 @@ interface BudgetProps {
   readonly expenses: ReadonlyArray<ExpenseRow>;
 }
 
-export function Budget({ event, items, expenses }: BudgetProps): ReactElement {
-  const money = (n: number) => formatMoney(n, event.currency);
+export async function Budget({ event, items, expenses }: BudgetProps): Promise<ReactElement> {
+  const [language, { party }] = await Promise.all([getLanguage(), getMessages()]);
+  const t = party.budget;
+  const money = (n: number): string => formatMoney(n, event.currency, language);
   const { planned, spent, left } = partyCost(event, items, expenses);
   const isEmpty = event.budget === 0 && planned === 0 && expenses.length === 0;
   return (
-    <FoldSection heading="Budget" summary={isEmpty ? "Not set" : money(event.budget)} isEmpty={isEmpty}>
+    <FoldSection heading={t.title} summary={isEmpty ? t.notSet : money(event.budget)} isEmpty={isEmpty}>
       <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
-          ["Budget", money(event.budget)],
-          ["Planned", money(planned)],
-          ["Spent", money(spent)],
-          [left < 0 ? "Over budget" : "Expected to be left", money(Math.abs(left))],
+          [t.title, money(event.budget)],
+          [t.planned, money(planned)],
+          [t.spent, money(spent)],
+          [left < 0 ? t.over : t.left, money(Math.abs(left))],
         ].map(([label, value], i) => (
           <div key={label}>
             <dt className="text-sm text-muted">{label}</dt>
@@ -37,7 +40,7 @@ export function Budget({ event, items, expenses }: BudgetProps): ReactElement {
           <li key={expense.id} className="flex flex-wrap items-center gap-3 py-3">
             <div className="min-w-40 flex-1">
               <p className="font-medium break-words">{expense.label}</p>
-              <p className="text-sm text-muted">Planned {money(expense.planned)}</p>
+              <p className="text-sm text-muted">{t.plannedAmount(money(expense.planned))}</p>
             </div>
             <form action={setExpenseActual.bind(null, expense.id)} className="flex gap-2">
               <input
@@ -49,17 +52,17 @@ export function Budget({ event, items, expenses }: BudgetProps): ReactElement {
                 max="9999999999"
                 step="0.01"
                 defaultValue={expense.actual ?? ""}
-                placeholder="Actual cost"
-                aria-label={`Actual cost of ${expense.label}`}
+                placeholder={t.actual}
+                aria-label={t.actualOf(expense.label)}
               />
-              <SubmitButton className="btn-secondary">Save</SubmitButton>
+              <SubmitButton className="btn-secondary">{t.save}</SubmitButton>
             </form>
             <RemoveItem table="expenses" id={expense.id} name={expense.label} />
           </li>
         ))}
       </ul>
       <form action={addExpense.bind(null, event.id)} className="mt-3 flex flex-wrap gap-2">
-        <input className="input min-w-40 flex-1" name="label" aria-label="Cost" placeholder="Cost, e.g. catering" maxLength={200} required />
+        <input className="input min-w-40 flex-1" name="label" aria-label={t.cost} placeholder={t.costHint} maxLength={200} required />
         <input
           className="input w-36"
           type="number"
@@ -67,11 +70,11 @@ export function Budget({ event, items, expenses }: BudgetProps): ReactElement {
           min="0"
           max="9999999999"
           step="0.01"
-          aria-label="Planned amount"
-          placeholder="Planned"
+          aria-label={t.plannedLabel}
+          placeholder={t.planned}
           required
         />
-        <SubmitButton className="btn-secondary">Add cost</SubmitButton>
+        <SubmitButton className="btn-secondary">{t.add}</SubmitButton>
       </form>
     </FoldSection>
   );

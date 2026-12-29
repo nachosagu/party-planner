@@ -1,35 +1,47 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
+import type { Messages } from "@/i18n/messages";
+import { getLanguage, getMessages } from "@/i18n/server";
 import type { EventItemRow } from "@/lib/database.types";
-import { ITEM_CATEGORIES } from "@/lib/item-ideas";
+import type { VendorType } from "@/lib/vendor-types";
+import { groupByType } from "@/utils/group-by-type";
+import { itemLabel } from "@/utils/item-label";
 import { RemoveItem } from "../remove-item";
 
 interface PartyPlanProps {
   readonly eventId: string;
   readonly items: ReadonlyArray<EventItemRow>;
+  readonly types: ReadonlyArray<VendorType>;
 }
 
-export function PartyPlan({ eventId, items }: PartyPlanProps): ReactElement {
+export async function PartyPlan({ eventId, items, types }: PartyPlanProps): Promise<ReactElement> {
+  const [language, t] = await Promise.all([getLanguage(), getMessages()]);
+  const { plan } = t.party;
   const addIdeas = (
     <Link href={`/events/${eventId}/add`} className="btn">
-      Add ideas
+      {plan.addIdeas}
     </Link>
   );
   return (
     <section aria-labelledby="plan-heading">
       <h2 id="plan-heading" className="text-2xl font-semibold">
-        Your plan
+        {plan.title}
       </h2>
       {items.length === 0 ? (
         <div className="mt-3 rounded-xl border-2 border-dashed border-line px-4 py-12 text-center">
-          <p className="mb-4 text-muted">Nothing here yet. Add your first idea and watch the party take shape.</p>
+          <p className="mb-4 text-muted">{plan.empty}</p>
           {addIdeas}
         </div>
       ) : (
         <>
           <div className="card mt-3 mb-4 grid gap-4">
-            {ITEM_CATEGORIES.map(({ id, label, icon }) => (
-              <PlanCategory key={id} label={label} icon={icon} items={items.filter((item) => item.category === id)} />
+            {groupByType(items, types).map((group) => (
+              <PlanGroup
+                key={group.type?.id ?? "untyped"}
+                label={group.type?.name[language] ?? t.vendors.type.untyped}
+                items={group.items}
+                t={t}
+              />
             ))}
           </div>
           {addIdeas}
@@ -39,24 +51,21 @@ export function PartyPlan({ eventId, items }: PartyPlanProps): ReactElement {
   );
 }
 
-interface PlanCategoryProps {
+interface PlanGroupProps {
   readonly label: string;
-  readonly icon: string;
   readonly items: ReadonlyArray<EventItemRow>;
+  readonly t: Messages;
 }
 
-function PlanCategory({ label, icon, items }: PlanCategoryProps): ReactElement | null {
-  if (items.length === 0) return null;
+function PlanGroup({ label, items, t }: PlanGroupProps): ReactElement {
   return (
     <div>
-      <h3 className="text-sm font-medium text-muted">
-        <span aria-hidden="true">{icon}</span> {label}
-      </h3>
+      <h3 className="text-sm font-medium break-words text-muted">{label}</h3>
       <ul className="divide-y divide-line">
         {items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-3 py-1">
-            <span className="min-w-0 break-words">{item.name}</span>
-            <RemoveItem table="event_items" id={item.id} name={item.name} />
+            <span className="min-w-0 break-words">{itemLabel(item, t)}</span>
+            <RemoveItem table="event_items" id={item.id} name={itemLabel(item, t)} />
           </li>
         ))}
       </ul>

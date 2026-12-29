@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
+import { useMessages } from "@/i18n/client";
 import type { Contact } from "@/lib/contacts";
 import { SubmitButton } from "../submit-button";
 import { KindSelect } from "./kind-select";
@@ -12,6 +13,7 @@ interface ContactFormProps {
 }
 
 export function ContactForm({ action, contact, onClose }: ContactFormProps): ReactElement {
+  const { common, contacts } = useMessages();
   return (
     <form
       className="card grid w-full max-w-xl gap-4"
@@ -21,28 +23,28 @@ export function ContactForm({ action, contact, onClose }: ContactFormProps): Rea
       }}
     >
       {contact?.fromGoogle ? (
-        <p className="text-sm text-muted">Change the name, phone or email in Google Contacts, then import again.</p>
+        <p className="text-sm text-muted">{contacts.editInGoogle}</p>
       ) : (
         <>
           <label className="field">
-            Name
+            {contacts.name}
             <input className="input" name="name" defaultValue={contact?.name} maxLength={100} pattern=".*\S.*" required />
           </label>
           <label className="field">
-            Phone (optional)
+            {contacts.phone}
             <input className="input" type="tel" name="phone" defaultValue={contact?.phone} maxLength={50} />
           </label>
           <label className="field">
-            Email (optional)
+            {contacts.email}
             <input className="input" type="email" name="email" defaultValue={contact?.email} maxLength={320} />
           </label>
         </>
       )}
       <KindSelect name="kind" defaultValue={contact?.kind} />
       <div className="flex gap-4">
-        <SubmitButton className="btn">{contact ? "Save contact" : "Add contact"}</SubmitButton>
+        <SubmitButton className="btn">{contact ? contacts.save : contacts.addSubmit}</SubmitButton>
         <button type="button" className="btn-link" onClick={onClose}>
-          Cancel
+          {common.cancel}
         </button>
       </div>
     </form>

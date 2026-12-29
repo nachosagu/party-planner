@@ -1,8 +1,10 @@
 import type { ReactElement } from "react";
 import { setEventBudget, setEventStep, setPlacePrice } from "@/app/events/actions";
 import type { EventItemRow, EventRow, ExpenseRow } from "@/lib/database.types";
+import { getLanguage, getMessages } from "@/i18n/server";
 import { CURRENCIES, formatMoney } from "@/lib/format";
-import { ITEM_CATEGORIES } from "@/lib/item-ideas";
+import type { VendorType } from "@/lib/vendor-types";
+import { groupByType } from "@/utils/group-by-type";
 import { partyCost } from "@/utils/party-cost";
 import { AutoPrice, AutoSelect } from "../auto-submit";
 import { DecideItem, PriceRow } from "./decide-item";
@@ -11,26 +13,29 @@ import { StepButton } from "./step-button";
 interface DecideStepProps {
   readonly event: EventRow;
   readonly items: ReadonlyArray<EventItemRow>;
+  readonly types: ReadonlyArray<VendorType>;
   readonly expenses: ReadonlyArray<ExpenseRow>;
 }
 
-export function DecideStep({ event, items, expenses }: DecideStepProps): ReactElement {
+export async function DecideStep({ event, items, types, expenses }: DecideStepProps): Promise<ReactElement> {
+  const [language, { party }] = await Promise.all([getLanguage(), getMessages()]);
+  const t = party.decide;
   const { left, other, unpriced } = partyCost(event, items, expenses);
-  const money = (amount: number): string => formatMoney(amount, event.currency);
+  const money = (amount: number): string => formatMoney(amount, event.currency, language);
   return (
     <section aria-labelledby="decide-heading">
       <h2 id="decide-heading" className="text-2xl font-semibold">
-        What do you really want?
+        {t.title}
       </h2>
-      <p className="mt-1 text-muted">Add rough prices and untick what you can live without.</p>
+      <p className="mt-1 text-muted">{t.intro}</p>
 
       <form action={setEventBudget.bind(null, event.id)} className="mt-6 grid max-w-sm grid-cols-[1fr_auto] gap-3">
         <label className="field">
-          Your budget
-          <AutoPrice className="input w-full" name="budget" savedValue={event.budget || null} placeholder="How much can you spend?" />
+          {t.budget}
+          <AutoPrice className="input w-full" name="budget" savedValue={event.budget || null} placeholder={t.budgetHint} />
         </label>
         <label className="field">
-          Currency
+          {party.form.currency}
           <AutoSelect key={event.currency} className="input" name="currency" defaultValue={event.currency}>
             {CURRENCIES.map((currency) => (
               <option key={currency}>{currency}</option>
@@ -47,26 +52,24 @@ export function DecideStep({ event, items, expenses }: DecideStepProps): ReactEl
             </p>
           </PriceRow>
         )}
-        {ITEM_CATEGORIES.flatMap(({ id }) =>
-          items.filter((item) => item.category === id).map((item) => <DecideItem key={item.id} item={item} />),
-        )}
+        {groupByType(items, types).flatMap((group) => group.items.map((item) => <DecideItem key={item.id} item={item} />))}
         {expenses.length > 0 && (
           <li className="flex justify-between gap-3 py-3">
-            <span>Other costs</span>
+            <span>{t.otherCosts}</span>
             <span className="tabular-nums">{money(other)}</span>
           </li>
         )}
       </ul>
 
       <div className="sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-background py-3">
-        <div role="status" aria-label="Total">
+        <div role="status" aria-label={t.total}>
           <p className={`text-lg font-semibold tabular-nums ${left < 0 ? "text-danger" : ""}`}>
-            {money(Math.abs(left))} {left < 0 ? "over budget" : "left"}
+            {left < 0 ? t.over(money(-left)) : t.left(money(left))}
           </p>
-          {unpriced > 0 && <p className="text-sm text-muted">{unpriced} without a price</p>}
+          {unpriced > 0 && <p className="text-sm text-muted">{t.unpriced(unpriced)}</p>}
         </div>
         <StepButton goToStep={setEventStep.bind(null, event.id, "planning")} className="btn">
-          Start planning
+          {t.start}
         </StepButton>
       </div>
     </section>

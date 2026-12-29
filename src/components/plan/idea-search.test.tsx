@@ -1,106 +1,245 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Activity } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ItemCategory } from "@/lib/database.types";
+import { Activity, type ComponentProps, type ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/i18n/client";
 import { IdeaSearch } from "./idea-search";
 
-type AddItem = (category: ItemCategory, name: string) => Promise<void>;
+const LUIGI = "11111111-1111-4111-8111-111111111111";
+const MARIO = "22222222-2222-4222-8222-222222222222";
+const STAR = "33333333-3333-4333-8333-333333333333";
 
+const [FOOD, SNACKS, FUN] = [1, 2, 3].map((n) => `f0000000-0000-4000-8000-00000000000${n}`) as [string, string, string];
+
+const offer = (vendorId: string, vendorName: string, typeId: string, name: string) => ({
+  offerId: vendorId.replace(/^./, "a"),
+  vendorId,
+  vendorName,
+  typeId,
+  name,
+  city: "Madrid",
+  currency: "EUR",
+  priceFrom: null as number | null,
+  source: "community",
+  promotedUntil: null as string | null,
+  recommendations: 0,
+});
+
+const pizza = { ...offer(LUIGI, "Luigi’s", FOOD, "Pizza"), priceFrom: 80, recommendations: 3 };
+const otherPizza = { ...offer(MARIO, "Mario’s", FOOD, "Pizza"), source: "store", recommendations: 1 };
+const karaoke = { ...offer(STAR, "Star Sound", FUN, "Karaoke"), promotedUntil: "2999-01-01T00:00:00Z" };
+
+const PHOTOS = "99999999-9999-4999-8999-999999999999";
+/** Approved types, the most used first. Only the basic ones are offered for something of your own. */
+const VENDOR_TYPES = [
+  { id: PHOTOS, name: { es: "Fotógrafo", en: "Photographer" }, isBasic: false, vendors: 9 },
+  { id: FOOD, name: { es: "Comida", en: "Food" }, isBasic: true, vendors: 5 },
+  { id: SNACKS, name: { es: "Aperitivos", en: "Snacks" }, isBasic: true, vendors: 2 },
+  { id: FUN, name: { es: "Entretenimiento", en: "Entertainment" }, isBasic: true, vendors: 1 },
+];
+
+const fetchVendors = vi.fn<typeof fetch>();
+const respond = (ideas: ReadonlyArray<unknown>): void => {
+  fetchVendors.mockImplementation(async (input) =>
+    Response.json(String(input).startsWith("/api/vendor-types") ? { types: VENDOR_TYPES } : { ideas }),
+  );
+};
+/** The search parameters of the last request to the vendor catalogue. */
+const lastSearch = (): URLSearchParams => {
+  const urls = fetchVendors.mock.calls.map(([input]) => new URL(String(input), "http://localhost"));
+  return urls.findLast(({ pathname }) => pathname === "/api/vendors")?.searchParams ?? new URLSearchParams();
+};
+
+type Props = ComponentProps<typeof IdeaSearch>;
 const noSave = async (): Promise<void> => {};
+
+function ideaSearch(props: Partial<Props> = {}): ReactElement {
+  return <IdeaSearch items={[]} hasPlace={false} addItem={noSave} setPlace={noSave} {...props} />;
+}
+
+function renderWithQueries(ui: ReactElement): ReturnType<typeof render> {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => (
+      <LanguageProvider language="en">
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </LanguageProvider>
+    ) });
+}
+
 const search = (text: string): void => {
   fireEvent.change(screen.getByRole("searchbox", { name: "Search ideas" }), { target: { value: text } });
 };
 const button = (name: string | RegExp): HTMLElement | null => screen.queryByRole("button", { name });
 
-afterEach(cleanup);
+beforeEach(() => {
+  fetchVendors.mockReset();
+  respond([karaoke, pizza, otherPizza]);
+  vi.stubGlobal("fetch", fetchVendors);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("IdeaSearch", () => {
-  it("suggests food, snacks and entertainment before anything is typed", () => {
-    render(<IdeaSearch items={[]} hasPlace={false} addItem={noSave} setPlace={noSave} />);
+  it("suggests only what real vendors offer, in the order received", async () => {
+    renderWithQueries(ideaSearch());
 
-    expect(screen.getByRole("list", { name: "Food" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Snacks" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Entertainment" })).toBeTruthy();
+    const add = await screen.findAllByRole("button", { name: /^Add .+ from / });
+
+    expect(add.map((control) => control.getAttribute("aria-label"))).toEqual([
+      "Add Karaoke from Star Sound",
+      "Add Pizza from Luigi’s",
+      "Add Pizza from Mario’s",
+    ]);
+    expect(button("Add Tacos")).toBeNull();
   });
 
-  it("adds an idea found by searching and announces it", async () => {
-    const addItem = vi.fn<AddItem>().mockResolvedValue();
-    render(<IdeaSearch items={[]} hasPlace={false} addItem={addItem} setPlace={noSave} />);
+  it("shows who added each vendor, how often it is recommended, and which ones are promoted", async () => {
+    renderWithQueries(ideaSearch());
 
-    search("karaoke");
-    expect(button("Add Pizza")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Add Karaoke" }));
+    await screen.findByRole("button", { name: "Add Pizza from Luigi’s" });
+    const [star, luigi, mario] = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Added Karaoke"));
-    expect(addItem).toHaveBeenCalledWith("entertainment", "Karaoke");
+    expect(star).toContain("Promoted");
+    expect(luigi).toContain("Community");
+    expect(luigi).toContain("3 recommendations");
+    expect(luigi).toContain("Madrid");
+    expect(luigi).toContain("From €80.00");
+    expect(luigi).not.toContain("Promoted");
+    expect(mario).toContain("Store");
+    expect(mario).toContain("1 recommendation");
   });
 
-  it("finds ideas by a related word", () => {
-    render(<IdeaSearch items={[]} hasPlace={false} addItem={noSave} setPlace={noSave} />);
+  it("asks the catalogue for the typed text and the chosen type", async () => {
+    renderWithQueries(ideaSearch());
 
-    search("music");
+    fireEvent.click(await screen.findByRole("button", { name: "Snacks" }));
+    search("cheese madrid");
 
-    expect(button("Add Karaoke")).toBeTruthy();
-  });
-
-  it("shows only the chosen category", () => {
-    render(<IdeaSearch items={[]} hasPlace={false} addItem={noSave} setPlace={noSave} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Snacks" }));
-
+    await waitFor(() => expect(lastSearch().get("q")).toBe("cheese madrid"));
+    expect(lastSearch().get("type")).toBe(SNACKS);
     expect(screen.getByRole("button", { name: "Snacks" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getAllByRole("list").map((list) => list.getAttribute("aria-label"))).toEqual(["Snacks"]);
   });
 
-  it("stops suggesting what is already in the plan", () => {
-    render(<IdeaSearch items={[{ category: "food", name: "Pizza" }]} hasPlace={false} addItem={noSave} setPlace={noSave} />);
+  it("filters by the types that moderators approved", async () => {
+    renderWithQueries(ideaSearch());
 
-    search("pizza");
+    fireEvent.click(await screen.findByRole("button", { name: "Photographer" }));
 
-    expect(button(/Pizza/i)).toBeTruthy(); // only the place search
-    expect(button("Add Pizza")).toBeNull();
-    expect(button("Add “pizza” to Food")).toBeNull();
-    expect(screen.getByText("Already in your plan.")).toBeTruthy();
+    await waitFor(() => expect(lastSearch().get("type")).toBe(PHOTOS));
+    expect(screen.getByRole("button", { name: "Photographer" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("adds something of your own to the category you choose, then clears the search", async () => {
-    const addItem = vi.fn<AddItem>().mockResolvedValue();
-    render(<IdeaSearch items={[]} hasPlace={false} addItem={addItem} setPlace={noSave} />);
+  it("offers only the basic types for something of your own", async () => {
+    renderWithQueries(ideaSearch());
+    await screen.findByRole("button", { name: "Photographer" });
 
-    search("  Fire eater ");
-    fireEvent.click(screen.getByRole("button", { name: "Add “Fire eater” to Entertainment" }));
+    search("Tortilla");
+
+    expect(button("Add “Tortilla” to Food")).toBeTruthy();
+    expect(button("Add “Tortilla” to Photographer")).toBeNull();
+  });
+
+  it("adds a vendor's offer and announces it", async () => {
+    const addItem = vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue();
+    renderWithQueries(ideaSearch({ addItem }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add Pizza from Luigi’s" }));
+
+    expect(await screen.findByText("Added Pizza from Luigi’s")).toBeTruthy();
+    expect(addItem).toHaveBeenCalledWith(FOOD, "Pizza", LUIGI);
+  });
+
+  it("stops suggesting what is in the plan, but still offers the same thing from another vendor", async () => {
+    const planned = { type_id: FOOD, name: "Pizza", vendor_id: LUIGI };
+    renderWithQueries(ideaSearch({ items: [planned] }));
+
+    expect(await screen.findByRole("button", { name: "Add Pizza from Mario’s" })).toBeTruthy();
+    expect(button("Add Pizza from Luigi’s")).toBeNull();
+  });
+
+  it("says when everything that was found is already in the plan", async () => {
+    respond([pizza]);
+    renderWithQueries(ideaSearch({ items: [{ type_id: FOOD, name: "Pizza", vendor_id: LUIGI }] }));
+
+    expect(await screen.findByText("Already in your plan.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Ideas" })).toBeNull();
+  });
+
+  it("says when no vendor was found and offers to add one", async () => {
+    respond([]);
+    renderWithQueries(ideaSearch());
+
+    search("fire eater");
+
+    expect(await screen.findByText("No vendors found for “fire eater”.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add a vendor" }).getAttribute("href")).toBe("/vendors/new");
+  });
+
+  it("tells when the vendors are loading", async () => {
+    fetchVendors.mockReturnValue(new Promise(() => {}));
+    renderWithQueries(ideaSearch());
+
+    expect(await screen.findByText("Looking for vendors…")).toBeTruthy();
+  });
+
+  it("can try again after the vendors could not be loaded", async () => {
+    fetchVendors.mockImplementation(async () => Response.json({ error: "Vendor search failed" }, { status: 500 }));
+    renderWithQueries(ideaSearch());
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn’t load the vendors.");
+
+    respond([pizza]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("button", { name: "Add Pizza from Luigi’s" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("adds something of your own without a vendor, then clears the search", async () => {
+    const addItem = vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue();
+    renderWithQueries(ideaSearch({ addItem }));
+
+    // A vendor's pizza doesn't stop you from making your own.
+    search("  Pizza ");
+    fireEvent.click(await screen.findByRole("button", { name: "Add “Pizza” to Food" }));
 
     await waitFor(() => expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe(""));
-    expect(addItem).toHaveBeenCalledWith("entertainment", "Fire eater");
+    expect(addItem).toHaveBeenCalledWith(FOOD, "Pizza", null);
+  });
+
+  it("does not add your own item twice", () => {
+    renderWithQueries(ideaSearch({ items: [{ type_id: FOOD, name: "Paella", vendor_id: null }] }));
+
+    search("paella");
+
+    expect(button("Add “paella” to Food")).toBeNull();
+    expect(screen.getByText("Already in your plan.")).toBeTruthy();
   });
 
   // Next.js hides visited pages with <Activity> instead of unmounting them.
   it("starts fresh when the page is opened again", async () => {
-    const page = (mode: "visible" | "hidden") => (
-      <Activity mode={mode}>
-        <IdeaSearch items={[]} hasPlace={false} addItem={noSave} setPlace={noSave} />
-      </Activity>
-    );
-    const { rerender } = render(page("visible"));
-    fireEvent.click(screen.getByRole("button", { name: "Entertainment" }));
+    const page = (mode: "visible" | "hidden"): ReactElement => <Activity mode={mode}>{ideaSearch()}</Activity>;
+    const { rerender } = renderWithQueries(page("visible"));
+    fireEvent.click(await screen.findByRole("button", { name: "Entertainment" }));
     search("karaoke");
-    fireEvent.click(screen.getByRole("button", { name: "Add Karaoke" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Added Karaoke"));
+    fireEvent.click(await screen.findByRole("button", { name: "Add Karaoke from Star Sound" }));
+    await screen.findByText("Added Karaoke from Star Sound");
 
     rerender(page("hidden"));
     rerender(page("visible"));
 
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
     expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.queryByText("Added Karaoke from Star Sound")).toBeNull();
   });
 
   it("offers places only while the party has none", () => {
-    const { rerender } = render(<IdeaSearch items={[]} hasPlace={false} addItem={noSave} setPlace={noSave} />);
+    const { rerender } = renderWithQueries(ideaSearch());
     fireEvent.click(screen.getByRole("button", { name: "Places" }));
     expect(screen.getByRole("combobox", { name: "Place" })).toBeTruthy();
 
-    rerender(<IdeaSearch items={[]} hasPlace addItem={noSave} setPlace={noSave} />);
+    rerender(ideaSearch({ hasPlace: true }));
 
     expect(button("Places")).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Place" })).toBeNull();

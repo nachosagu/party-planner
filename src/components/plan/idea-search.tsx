@@ -1,28 +1,32 @@
 "use client";
 
 import { useEffect, useState, type ReactElement } from "react";
-import type { ItemCategory } from "@/lib/database.types";
-import { ITEM_CATEGORIES, ITEM_IDEAS, type PlanItem } from "@/lib/item-ideas";
-import { matchesSearch } from "@/utils/matches-search";
+import { useVendorTypes } from "@/hooks/use-vendor-types";
+import { useLanguage, useMessages } from "@/i18n/client";
+import type { PlanItem } from "@/lib/vendor-types";
+import type { VendorIdea } from "@/lib/vendors";
 import { PlaceInput } from "../place-input";
 import { SubmitButton } from "../submit-button";
-import { IdeaList } from "./idea-list";
+import { VendorResults } from "./vendor-results";
 
 interface IdeaSearchProps {
   /** What is already in the plan. */
   readonly items: ReadonlyArray<PlanItem>;
   readonly hasPlace: boolean;
-  readonly addItem: (category: ItemCategory, name: string) => Promise<void>;
+  /** The vendor is null for something the owner typed, and the type for a vendor whose type isn't approved. */
+  readonly addItem: (typeId: string | null, name: string, vendorId: string | null) => Promise<void>;
   readonly setPlace: (form: FormData) => Promise<void>;
 }
 
-type Filter = "all" | ItemCategory | "place";
+/** A type is identified by its ID. */
+type Filter = "all" | "place" | (string & {});
 
-const IDEAS_BEFORE_SEARCH = 4;
-
-const isNamed = (name: string) => (item: PlanItem) => item.name.toLowerCase() === name.toLowerCase();
+const MAX_TYPE_FILTERS = 6;
 
 export function IdeaSearch({ items, hasPlace, addItem, setPlace }: IdeaSearchProps): ReactElement {
+  const language = useLanguage();
+  const { ideas: t, itemFrom } = useMessages().party;
+  const { data: types = [] } = useVendorTypes();
   const [search, setSearch] = useState("");
   const [chosenFilter, setFilter] = useState<Filter>("all");
   const [added, setAdded] = useState("");
@@ -40,30 +44,33 @@ export function IdeaSearch({ items, hasPlace, addItem, setPlace }: IdeaSearchPro
   const filter = hasPlace && chosenFilter === "place" ? "all" : chosenFilter;
 
   const typed = search.trim();
-  const categories = ITEM_CATEGORIES.filter(({ id }) => filter === "all" || filter === id);
-  const ideas = ITEM_IDEAS.filter(
-    ({ category, name, keywords }) =>
-      categories.some(({ id }) => id === category) &&
-      !items.some((item) => item.category === category && isNamed(name)(item)) &&
-      matchesSearch(typed, [name, keywords]),
-  );
-  const isPlanned = items.some(isNamed(typed));
-  const canAddTyped = typed !== "" && !isPlanned && !ideas.some(isNamed(typed));
+  const isTypedPlanned = items.some((item) => item.vendor_id === null && item.name.toLowerCase() === typed.toLowerCase());
+  const isPlanned = ({ name, vendorId }: VendorIdea): boolean =>
+    items.some((item) => item.vendor_id === vendorId && item.name === name);
 
-  async function add({ category, name }: PlanItem): Promise<void> {
-    await addItem(category, name);
-    setAdded(name);
+  async function addOffer({ typeId, name, vendorId, vendorName }: VendorIdea): Promise<void> {
+    await addItem(typeId, name, vendorId);
+    setAdded(itemFrom(name, vendorName));
   }
 
+  async function addTyped(typeId: string): Promise<void> {
+    await addItem(typeId, typed, null);
+    setAdded(typed);
+    setSearch("");
+  }
+
+  // Something of your own gets the type being looked at, or one of the basic ones.
+  const ownTypes = types.filter(({ id, isBasic }) => (filter === "all" ? isBasic : filter === id));
+
   const filters: ReadonlyArray<{ readonly id: Filter; readonly label: string }> = [
-    { id: "all", label: "All" },
-    ...ITEM_CATEGORIES,
-    ...(hasPlace ? [] : [{ id: "place", label: "Places" } as const]),
+    { id: "all", label: t.all },
+    ...types.slice(0, MAX_TYPE_FILTERS).map(({ id, name }) => ({ id, label: name[language] })),
+    ...(hasPlace ? [] : [{ id: "place", label: t.places } as const]),
   ];
 
   return (
     <div className="grid gap-4">
-      <div role="group" aria-label="Kind of idea" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t.kind} className="flex flex-wrap gap-2">
         {filters.map(({ id, label }) => (
           <button
             key={id}
@@ -79,43 +86,38 @@ export function IdeaSearch({ items, hasPlace, addItem, setPlace }: IdeaSearchPro
       {filter === "place" ? (
         <form action={setPlace} className="grid gap-3">
           <PlaceInput defaultValue={typed} searchOnOpen />
-          <SubmitButton className="btn justify-self-start">Set place</SubmitButton>
+          <SubmitButton className="btn justify-self-start">{t.setPlace}</SubmitButton>
         </form>
       ) : (
         <>
           <input
             className="input w-full"
             type="search"
-            aria-label="Search ideas"
-            placeholder="Try “cake”, “music” or “kids”"
+            aria-label={t.search}
+            placeholder={t.searchHint}
             maxLength={100}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <IdeaList ideas={ideas} limit={typed || filter !== "all" ? Infinity : IDEAS_BEFORE_SEARCH} onAdd={add} />
-          {isPlanned && <p className="text-sm text-muted">Already in your plan.</p>}
+          <VendorResults
+            filters={{ text: typed, typeId: filter === "all" ? null : filter }}
+            isPlanned={isPlanned}
+            onAdd={addOffer}
+          />
+          {isTypedPlanned && <p className="text-sm text-muted">{t.alreadyPlanned}</p>}
           {typed && (
             <div className="flex flex-wrap gap-2">
-              {canAddTyped &&
-                categories.map(({ id, label }) => (
-                  <form
-                    key={id}
-                    className="max-w-full"
-                    action={async () => {
-                      await add({ category: id, name: typed });
-                      setSearch("");
-                    }}
-                  >
+              {!isTypedPlanned &&
+                ownTypes.map(({ id, name }) => (
+                  <form key={id} className="max-w-full" action={() => addTyped(id)}>
                     <SubmitButton className="btn-secondary max-w-full py-2">
-                      <span className="min-w-0 break-words">
-                        Add “{typed}” to {label}
-                      </span>
+                      <span className="min-w-0 break-words">{t.addOwn(typed, name[language])}</span>
                     </SubmitButton>
                   </form>
                 ))}
               {!hasPlace && filter === "all" && (
                 <button type="button" className="btn-secondary max-w-full py-2" onClick={() => setFilter("place")}>
-                  <span className="min-w-0 break-words">Search places for “{typed}”</span>
+                  <span className="min-w-0 break-words">{t.searchPlaces(typed)}</span>
                 </button>
               )}
             </div>
@@ -123,7 +125,7 @@ export function IdeaSearch({ items, hasPlace, addItem, setPlace }: IdeaSearchPro
         </>
       )}
       <p role="status" className="text-sm text-muted empty:hidden">
-        {added && `Added ${added}`}
+        {added && t.added(added)}
       </p>
     </div>
   );

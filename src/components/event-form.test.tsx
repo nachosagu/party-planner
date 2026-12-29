@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderInEnglish } from "@/test-render";
 import type { EventRow } from "@/lib/database.types";
 import { EventForm } from "./event-form";
 
@@ -50,7 +51,7 @@ describe("EventForm date and time", () => {
   ])("$name for a new party", ({ clock: [hours = 0, minutes = 0, seconds = 0], expected }) => {
     setClock(hours, minutes, seconds);
 
-    render(<EventForm action={save} />);
+    renderInEnglish(<EventForm action={save} />);
 
     expect(dateField().value).toBe(expected);
   });
@@ -58,7 +59,7 @@ describe("EventForm date and time", () => {
   it("keeps the saved date when editing a party", () => {
     setClock(14, 10);
 
-    render(<EventForm action={save} event={party} />);
+    renderInEnglish(<EventForm action={save} event={party} />);
 
     expect(dateField().value).toBe("2027-03-05T21:15");
   });
@@ -71,7 +72,7 @@ describe("EventForm date and time", () => {
         <EventForm action={save} />
       </Activity>
     );
-    const { rerender } = render(page("visible"));
+    const { rerender } = renderInEnglish(page("visible"));
 
     rerender(page("hidden"));
     setClock(16, 50);
@@ -87,7 +88,7 @@ describe("EventForm date and time", () => {
         <EventForm action={save} />
       </Activity>
     );
-    const { rerender } = render(page("visible"));
+    const { rerender } = renderInEnglish(page("visible"));
     fireEvent.change(dateField(), { target: { value: "2027-01-30T20:00" } });
 
     rerender(page("hidden"));
@@ -100,7 +101,7 @@ describe("EventForm date and time", () => {
 
 describe("EventForm fields", () => {
   it("asks only for a name and a date for a new party", () => {
-    render(<EventForm action={save} />);
+    renderInEnglish(<EventForm action={save} />);
 
     expect(screen.getByLabelText("Party name")).toBeTruthy();
     expect(dateField()).toBeTruthy();
@@ -110,7 +111,7 @@ describe("EventForm fields", () => {
   });
 
   it("shows a currency that was set elsewhere on the page", () => {
-    const { rerender } = render(<EventForm action={save} event={party} />);
+    const { rerender } = renderInEnglish(<EventForm action={save} event={party} />);
 
     rerender(<EventForm action={save} event={{ ...party, currency: "GBP" }} />);
 
@@ -120,7 +121,7 @@ describe("EventForm fields", () => {
 
 describe("EventForm place", () => {
   it("shows a place that was set elsewhere on the page", () => {
-    const { rerender } = render(<EventForm action={save} event={party} />);
+    const { rerender } = renderInEnglish(<EventForm action={save} event={party} />);
 
     rerender(<EventForm action={save} event={{ ...party, location: "Retiro Park" }} />);
 

@@ -1,3 +1,6 @@
+"use client";
+
+import { useMessages } from "@/i18n/client";
 import type { EventRow } from "@/lib/database.types";
 import { CURRENCIES } from "@/lib/format";
 import { PlaceInput } from "./place-input";
@@ -11,10 +14,11 @@ export function EventForm({
   action: (formData: FormData) => Promise<void>;
   event?: EventRow;
 }) {
+  const { form } = useMessages().party;
   return (
     <form action={action} className="grid gap-4">
       <label className="field">
-        Party name
+        {form.name}
         <input className="input" name="title" defaultValue={event?.title} maxLength={120} required />
       </label>
       <StartsAtInput savedValue={event?.starts_at.slice(0, 16)} />
@@ -27,12 +31,12 @@ export function EventForm({
             defaultPlaceId={event.location_place_id}
           />
           <label className="field">
-            Details for guests
+            {form.details}
             <textarea className="input" name="description" rows={4} defaultValue={event.description} maxLength={2000} />
           </label>
           <div className="grid grid-cols-2 gap-4">
             <label className="field">
-              Budget
+              {form.budget}
               <input
                 className="input"
                 type="number"
@@ -44,7 +48,7 @@ export function EventForm({
               />
             </label>
             <label className="field">
-              Currency
+              {form.currency}
               <select className="input" name="currency" key={event.currency} defaultValue={event.currency}>
                 {CURRENCIES.map((c) => (
                   <option key={c}>{c}</option>
@@ -54,7 +58,7 @@ export function EventForm({
           </div>
         </>
       )}
-      <SubmitButton className="btn justify-self-start">{event ? "Save changes" : "Create party"}</SubmitButton>
+      <SubmitButton className="btn justify-self-start">{event ? form.save : form.create}</SubmitButton>
     </form>
   );
 }

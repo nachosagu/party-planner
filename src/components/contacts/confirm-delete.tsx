@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
+import { useMessages } from "@/i18n/client";
 import { SubmitButton } from "../submit-button";
 
 interface ConfirmDeleteProps {
@@ -10,6 +11,7 @@ interface ConfirmDeleteProps {
 }
 
 export function ConfirmDelete({ action, question, label }: ConfirmDeleteProps): ReactElement {
+  const { common } = useMessages();
   return (
     <form
       action={action}
@@ -18,7 +20,7 @@ export function ConfirmDelete({ action, question, label }: ConfirmDeleteProps): 
       }}
     >
       <SubmitButton className="btn-link" aria-label={label}>
-        Remove
+        {common.remove}
       </SubmitButton>
     </form>
   );

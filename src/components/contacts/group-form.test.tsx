@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderInEnglish } from "@/test-render";
 import type { Contact, ContactGroup } from "@/lib/contacts";
 import { GroupForm } from "./group-form";
 
@@ -15,7 +16,7 @@ afterEach(cleanup);
 const setup = (group?: ContactGroup) => {
   const action = vi.fn<(form: FormData) => Promise<void>>().mockResolvedValue();
   const onSaved = vi.fn();
-  render(<GroupForm action={action} contacts={[ana, luis]} group={group} onSaved={onSaved} />);
+  renderInEnglish(<GroupForm action={action} contacts={[ana, luis]} group={group} onSaved={onSaved} />);
   const save = async (): Promise<FormData> => {
     fireEvent.click(screen.getByRole("button", { name: "Save group" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());

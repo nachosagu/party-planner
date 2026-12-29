@@ -6,7 +6,17 @@ export default defineConfig({
   fullyParallel: true,
   workers: 3,
   reporter: "list",
-  use: { baseURL: "http://localhost:3200", trace: "retain-on-failure" },
+  use: {
+    baseURL: "http://localhost:3200",
+    trace: "retain-on-failure",
+    // The app is in Spanish until someone chooses English. Most tests read it in English.
+    storageState: {
+      cookies: [
+        { name: "language", value: "en", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" },
+      ],
+      origins: [],
+    },
+  },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     {

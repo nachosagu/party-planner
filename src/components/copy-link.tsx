@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useMessages } from "@/i18n/client";
 
 export function CopyLink({ path, label }: { path: string; label: string }) {
-  const [text, setText] = useState(label);
+  const { common } = useMessages();
+  const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
@@ -13,14 +15,14 @@ export function CopyLink({ path, label }: { path: string; label: string }) {
         const url = window.location.origin + path;
         try {
           await navigator.clipboard.writeText(url);
-          setText("Copied");
-          setTimeout(() => setText(label), 2000);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
         } catch {
-          window.prompt("Copy this link", url);
+          window.prompt(common.copyThisLink, url);
         }
       }}
     >
-      {text}
+      {copied ? common.copied : label}
     </button>
   );
 }

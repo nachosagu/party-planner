@@ -4,7 +4,19 @@ export type TaskKind = "todo" | "shopping";
 export type ContactKind = "adult" | "child";
 export type PartyStep = "ideas" | "deciding" | "planning";
 export type VendorStatus = "to_contact" | "contacted" | "booked";
-export type ItemCategory = "food" | "snack" | "entertainment";
+export type VendorField =
+  | "name"
+  | "city"
+  | "phone"
+  | "email"
+  | "website"
+  | "instagram"
+  | "address"
+  | "hours"
+  | "description";
+export type ChangeStatus = "applied" | "pending" | "rejected" | "undone";
+export type ProposalStatus = "pending" | "approved" | "rejected";
+export type VendorSource = "store" | "community";
 
 export type EventRow = {
   id: string;
@@ -57,15 +69,65 @@ export type ContactGroupMemberRow = {
 export type EventItemRow = {
   id: string;
   event_id: string;
-  category: ItemCategory;
+  /** Null until a moderator approves the vendor's proposed type. */
+  type_id: string | null;
   name: string;
   price: number | null;
   kept: boolean;
+  vendor_id: string | null;
   vendor_name: string;
   vendor_contact: string;
   vendor_status: VendorStatus;
   created_at: string;
 };
+/** `created_by` exists too, and `added_by` in offers, but only the database can read them. */
+export type VendorRow = {
+  id: string;
+  source: VendorSource;
+  name: string;
+  city: string;
+  phone: string;
+  email: string;
+  website: string;
+  instagram: string;
+  address: string;
+  hours: string;
+  description: string;
+  currency: string;
+  recommendations: number;
+  promoted_until: string | null;
+  hidden: boolean;
+  created_at: string;
+};
+export type VendorOfferRow = {
+  id: string;
+  vendor_id: string;
+  type_id: string | null;
+  name: string;
+  price_from: number | null;
+  created_at: string;
+};
+export type VendorTypeRow = {
+  id: string;
+  name_es: string;
+  name_en: string;
+  is_basic: boolean;
+  created_at: string;
+};
+export type TypeProposalRow = { id: string; name: string; status: ProposalStatus; people: number; vendors: number };
+export type VendorChangeRow = {
+  id: string;
+  vendor_id: string;
+  vendor_name: string;
+  field: VendorField | "offer";
+  old_value: string;
+  new_value: string;
+  status: ChangeStatus;
+};
+/** Only reachable by moderators through functions. */
+type VendorTypeProposalRow = { id: string; name: string; status: ProposalStatus; type_id: string | null; created_at: string };
+export type VendorSearchRow = Pick<VendorRow, "city" | "currency" | "source" | "promoted_until" | "recommendations"> &
+  Pick<VendorOfferRow, "vendor_id" | "type_id" | "name" | "price_from"> & { offer_id: string; vendor_name: string };
 export type TaskRow = {
   id: string;
   event_id: string;
@@ -102,7 +164,13 @@ export type Database = {
       contacts: Table<ContactRow, "name">;
       contact_groups: Table<ContactGroupRow, "name">;
       contact_group_members: Table<ContactGroupMemberRow, "group_id" | "contact_id">;
-      event_items: Table<EventItemRow, "event_id" | "category" | "name">;
+      event_items: Table<EventItemRow, "event_id" | "name">;
+      vendors: Table<VendorRow, "name" | "city">;
+      vendor_offers: Table<VendorOfferRow, "vendor_id" | "name">;
+      vendor_types: Table<VendorTypeRow, "name_es" | "name_en">;
+      vendor_type_proposals: Table<VendorTypeProposalRow, "name">;
+      vendor_changes: Table<{ id: string }, "id">;
+      moderators: Table<{ user_id: string; created_at: string }, "user_id">;
       tasks: Table<TaskRow, "event_id" | "title">;
       expenses: Table<ExpenseRow, "event_id" | "label">;
     };
@@ -132,8 +200,55 @@ export type Database = {
         Args: { p_event_id: string; p_group_ids: string[]; p_contact_ids: string[] };
         Returns: undefined;
       };
+      is_my_vendor: { Args: { p_vendor_id: string }; Returns: boolean };
+      create_vendor: {
+        Args: {
+          p_source: VendorSource;
+          p_name: string;
+          p_city: string;
+          p_phone: string;
+          p_email: string;
+          p_currency: string;
+          p_offer: string;
+          p_price_from: number | null;
+          p_type_id: string | null;
+          p_proposed_type: string | null;
+        };
+        Returns: string;
+      };
+      save_vendor_detail: {
+        Args: { p_vendor_id: string; p_field: VendorField; p_value: string };
+        Returns: ChangeStatus;
+      };
+      add_vendor_offer: {
+        Args: {
+          p_vendor_id: string;
+          p_offer: string;
+          p_price_from: number | null;
+          p_type_id: string | null;
+          p_proposed_type: string | null;
+        };
+        Returns: string;
+      };
+      list_vendor_changes: { Args: Record<never, never>; Returns: VendorChangeRow[] };
+      decide_vendor_change: { Args: { p_change_id: string; p_accept: boolean }; Returns: undefined };
+      undo_vendor_change: { Args: { p_change_id: string }; Returns: undefined };
+      search_vendor_offers: { Args: { p_query: string; p_type_id: string | null }; Returns: VendorSearchRow[] };
+      vendor_types_by_use: {
+        Args: Record<never, never>;
+        Returns: (Pick<VendorTypeRow, "id" | "name_es" | "name_en" | "is_basic"> & { vendors: number })[];
+      };
+      my_type_proposals: { Args: { p_vendor_id: string }; Returns: { offer_id: string; name: string }[] };
+      is_moderator: { Args: Record<never, never>; Returns: boolean };
+      list_type_proposals: { Args: Record<never, never>; Returns: TypeProposalRow[] };
+      approve_type_proposal: { Args: { p_proposal_id: string; p_name_es: string; p_name_en: string }; Returns: string };
+      merge_type_proposal: { Args: { p_proposal_id: string; p_type_id: string }; Returns: undefined };
+      reject_type_proposal: { Args: { p_proposal_id: string }; Returns: undefined };
+      recommend_vendor: { Args: { p_vendor_id: string }; Returns: string };
+      get_recommendation: { Args: { p_token: string }; Returns: Pick<VendorRow, "name" | "city"> | null };
+      open_recommendation: { Args: { p_token: string }; Returns: string | null };
     };
-    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind; contact_kind: ContactKind; item_category: ItemCategory; party_step: PartyStep; vendor_status: VendorStatus };
+    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind; contact_kind: ContactKind; proposal_status: ProposalStatus; change_status: ChangeStatus; party_step: PartyStep; vendor_status: VendorStatus; vendor_source: VendorSource };
     CompositeTypes: Record<never, never>;
   };
 };

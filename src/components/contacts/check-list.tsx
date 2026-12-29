@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
+import { useMessages } from "@/i18n/client";
 
 const MAX_SHOWN = 50;
 
@@ -18,6 +19,7 @@ interface CheckListProps {
 
 /** Scrollable checkboxes. Long lists are cut short, so pair it with a search field. */
 export function CheckList({ items, checkedIds, onToggle }: CheckListProps): ReactElement {
+  const { contacts } = useMessages();
   return (
     <div className="max-h-72 overflow-y-auto">
       {items.slice(0, MAX_SHOWN).map(({ id, name, detail }) => (
@@ -35,11 +37,9 @@ export function CheckList({ items, checkedIds, onToggle }: CheckListProps): Reac
         </label>
       ))}
       {items.length > MAX_SHOWN && (
-        <p className="py-2 text-sm text-muted">
-          Showing {MAX_SHOWN} of {items.length}. Search to find the rest.
-        </p>
+        <p className="py-2 text-sm text-muted">{contacts.showing(MAX_SHOWN, items.length)}</p>
       )}
-      {items.length === 0 && <p className="py-2 text-sm text-muted">Nobody found.</p>}
+      {items.length === 0 && <p className="py-2 text-sm text-muted">{contacts.nobodyFound}</p>}
     </div>
   );
 }

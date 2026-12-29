@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderInEnglish } from "@/test-render";
 import type { Contact, ContactGroup } from "@/lib/contacts";
 import { InvitePicker } from "./invite-picker";
 
@@ -15,7 +16,7 @@ afterEach(cleanup);
 describe("InvitePicker", () => {
   it("invites the chosen groups and contacts, then clears the choice", async () => {
     const action = vi.fn<(form: FormData) => Promise<void>>().mockResolvedValue();
-    render(<InvitePicker action={action} contacts={[ana, luis]} groups={[family]} invitedIds={[]} />);
+    renderInEnglish(<InvitePicker action={action} contacts={[ana, luis]} groups={[family]} invitedIds={[]} />);
     fireEvent.click(screen.getByRole("checkbox", { name: /The Garcías/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Luis/ }));
 
@@ -28,19 +29,19 @@ describe("InvitePicker", () => {
   });
 
   it("leaves out who is already invited", () => {
-    render(<InvitePicker action={vi.fn()} contacts={[ana, luis]} groups={[family]} invitedIds={["g", "l"]} />);
+    renderInEnglish(<InvitePicker action={vi.fn()} contacts={[ana, luis]} groups={[family]} invitedIds={["g", "l"]} />);
 
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
   });
 
   it("warns when a contact is already covered by an invited group", () => {
-    render(<InvitePicker action={vi.fn()} contacts={[ana]} groups={[family]} invitedIds={["g"]} />);
+    renderInEnglish(<InvitePicker action={vi.fn()} contacts={[ana]} groups={[family]} invitedIds={["g"]} />);
 
     expect(screen.getByRole("checkbox", { name: /Ana.*Already invited with The Garcías/ })).toBeTruthy();
   });
 
   it("finds a group by the name of a member", () => {
-    render(<InvitePicker action={vi.fn()} contacts={[ana, luis]} groups={[family]} invitedIds={[]} />);
+    renderInEnglish(<InvitePicker action={vi.fn()} contacts={[ana, luis]} groups={[family]} invitedIds={[]} />);
 
     fireEvent.change(screen.getByLabelText("Find groups or contacts"), { target: { value: "ana" } });
 

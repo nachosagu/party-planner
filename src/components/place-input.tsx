@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { PlaceSuggestion } from "@/app/api/places/route";
+import { useMessages } from "@/i18n/client";
 
 const MAX_LENGTH = 300;
 const MIN_SEARCH_LENGTH = 3;
@@ -26,6 +27,7 @@ export function PlaceInput({
   /** Focuses the field and searches for its text right away. */
   searchOnOpen?: boolean;
 }) {
+  const { place: t } = useMessages().party;
   const id = useId();
   const [value, setValue] = useState(defaultValue);
   const [placeId, setPlaceId] = useState(defaultPlaceId);
@@ -134,7 +136,7 @@ export function PlaceInput({
   const showList = open && suggestions.length > 0;
   return (
     <div className="field">
-      <label htmlFor={id}>Place</label>
+      <label htmlFor={id}>{t.label}</label>
       <input type="hidden" name="location_place_id" value={placeId} />
       <div className="relative">
         <input
@@ -143,7 +145,7 @@ export function PlaceInput({
           name="location"
           value={value}
           maxLength={MAX_LENGTH}
-          placeholder="Search for a venue or address"
+          placeholder={t.hint}
           autoComplete="off"
           autoFocus={searchOnOpen}
           role="combobox"
@@ -160,7 +162,7 @@ export function PlaceInput({
           }}
         />
         <div hidden={!showList} className="card absolute inset-x-0 top-full z-10 mt-1 p-1 shadow-lg">
-          <ul id={`${id}-list`} role="listbox" aria-label="Places">
+          <ul id={`${id}-list`} role="listbox" aria-label={t.results}>
             {suggestions.map((place, i) => (
               <li
                 key={place.id}
@@ -188,7 +190,7 @@ export function PlaceInput({
         </div>
       </div>
       <p role="status" className="font-normal text-muted empty:hidden">
-        {failed && "Place search isn’t available right now. You can still type the place."}
+        {failed && t.failed}
       </p>
     </div>
   );

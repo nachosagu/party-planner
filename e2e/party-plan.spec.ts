@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { PartyStep } from "../src/lib/database.types";
-import { expect, expectFitsSmallScreens, test, type TestUser } from "./fixtures";
+import { createVendor, expect, expectFitsSmallScreens, test, type TestUser } from "./fixtures";
 
 async function createParty(user: TestUser, step: PartyStep = "ideas"): Promise<string> {
   const event = await user.db.from("events").insert({ title: "Birthday", starts_at: "2027-03-05T18:00", step }).select("id").single();
@@ -14,7 +14,7 @@ const openIdeas = async (page: Page): Promise<void> => {
 };
 
 test("starts a new party as a blank page and fills it from the ideas page", async ({ page, user }) => {
-  expect(user.cookies.length).toBeGreaterThan(0);
+  const vendor = await createVendor(user);
   await page.goto("/events/new");
   await page.getByLabel("Party name").fill("Birthday");
   await page.getByRole("button", { name: "Create party" }).click();
@@ -28,14 +28,15 @@ test("starts a new party as a blank page and fills it from the ideas page", asyn
 
   await openIdeas(page);
   await expect(page).toHaveURL(/\/events\/[\w-]+\/add$/);
-  await search.fill("pizza");
-  await page.getByRole("button", { name: "Add Pizza", exact: true }).click();
-  await expect(page.getByText("Added Pizza", { exact: true })).toBeVisible();
+  await search.fill(`pizza ${vendor.name}`);
+  await page.getByRole("button", { name: `Add Pizza from ${vendor.name}` }).click();
+  await expect(page.getByText(`Added Pizza from ${vendor.name}`, { exact: true })).toBeVisible();
   await search.fill("Grandma’s paella");
   await page.getByRole("button", { name: "Add “Grandma’s paella” to Food" }).click();
   await expect(search).toHaveValue("");
   await page.getByRole("button", { name: "Entertainment", exact: true }).click();
-  await page.getByRole("button", { name: "Add Karaoke", exact: true }).click();
+  await search.fill("Karaoke");
+  await page.getByRole("button", { name: "Add “Karaoke” to Entertainment" }).click();
   await expect(page.getByRole("link", { name: "Done · 3 in your plan" })).toBeVisible();
   await expectFitsSmallScreens(page, page.getByRole("main"));
 
@@ -43,12 +44,13 @@ test("starts a new party as a blank page and fills it from the ideas page", asyn
   await expect(plan.getByRole("listitem")).toHaveCount(3);
   await expect(plan).toContainText("Grandma’s paella");
   await expectFitsSmallScreens(page, plan);
-  await plan.getByRole("button", { name: "Remove Pizza" }).click();
+  await plan.getByRole("button", { name: `Remove Pizza from ${vendor.name}` }).click();
   await expect(plan.getByRole("listitem")).toHaveCount(2);
 
   await openIdeas(page);
   await expect(page.getByRole("link", { name: "Done · 2 in your plan" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add Pizza", exact: true })).toBeVisible();
+  await search.fill(vendor.name);
+  await expect(page.getByRole("button", { name: `Add Pizza from ${vendor.name}` })).toBeVisible();
 });
 
 test("searches for a place until the party has one", async ({ page, user }) => {

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import type { ItemCategory, PartyStep, RsvpStatus, TaskKind, VendorStatus } from "@/lib/database.types";
+import type { EventItemRow, PartyStep, RsvpStatus, TaskKind, VendorStatus } from "@/lib/database.types";
 import { requireUser } from "@/lib/supabase/server";
 
 // Row-level security limits every query here to the signed-in user's own parties,
@@ -74,11 +74,37 @@ export async function deleteEvent(id: string) {
   redirect("/events");
 }
 
-export async function addEventItem(eventId: string, category: ItemCategory, name: string): Promise<void> {
+/**
+ * Adds something the owner brings, with a type, or something a vendor offers. The latter gets its type from the
+ * offer, and also brings the vendor's name and contact, ready for the planning step.
+ */
+export async function addEventItem(
+  eventId: string,
+  typeId: string | null,
+  name: string,
+  vendorId: string | null,
+): Promise<void> {
   const { supabase } = await requireUser();
+  let source: Partial<EventItemRow> = { type_id: typeId };
+  if (vendorId !== null) {
+    const [vendor, offer] = await Promise.all([
+      supabase.from("vendors").select("name, phone, email").eq("id", vendorId).single(),
+      supabase.from("vendor_offers").select("type_id").eq("vendor_id", vendorId).eq("name", name).single(),
+    ]);
+    check(vendor.error ?? offer.error);
+    source = {
+      type_id: offer.data?.type_id ?? null,
+      vendor_id: vendorId,
+      vendor_name: vendor.data?.name ?? "",
+      vendor_contact: vendor.data?.phone || vendor.data?.email || "",
+    };
+  }
   const { error } = await supabase
     .from("event_items")
-    .upsert({ event_id: eventId, category, name }, { onConflict: "event_id,category,name", ignoreDuplicates: true });
+    .upsert(
+      { ...source, event_id: eventId, name },
+      { onConflict: "event_id,type_id,name,vendor_id", ignoreDuplicates: true },
+    );
   check(error);
   refresh();
 }

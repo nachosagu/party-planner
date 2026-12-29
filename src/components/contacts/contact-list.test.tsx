@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderInEnglish } from "@/test-render";
 import type { Contact } from "@/lib/contacts";
 import { ContactList } from "./contact-list";
 
@@ -13,7 +14,7 @@ afterEach(cleanup);
 
 describe("ContactList", () => {
   it("narrows the list by name", () => {
-    render(<ContactList contacts={[contact("1", "Ana García"), contact("2", "Luis")]} />);
+    renderInEnglish(<ContactList contacts={[contact("1", "Ana García"), contact("2", "Luis")]} />);
 
     fireEvent.change(screen.getByLabelText("Search contacts"), { target: { value: "garcia" } });
 
@@ -23,14 +24,14 @@ describe("ContactList", () => {
 
   it("shows only the first 50 of a long list and says so", () => {
     const many = Array.from({ length: 60 }, (_, i) => contact(String(i), `Person ${i}`));
-    render(<ContactList contacts={many} />);
+    renderInEnglish(<ContactList contacts={many} />);
 
     expect(screen.getAllByRole("listitem")).toHaveLength(50);
     expect(screen.getByText(/Showing 50 of 60/)).toBeTruthy();
   });
 
   it("only offers the adult or kid choice for contacts that come from Google", () => {
-    render(<ContactList contacts={[contact("1", "Ana", { fromGoogle: true })]} />);
+    renderInEnglish(<ContactList contacts={[contact("1", "Ana", { fromGoogle: true })]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Ana" }));
 

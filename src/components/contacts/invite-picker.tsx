@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactElement } from "react";
+import { useMessages } from "@/i18n/client";
 import { describeMembers, type Contact, type ContactGroup } from "@/lib/contacts";
 import { matchesSearch } from "@/utils/matches-search";
 import { SubmitButton } from "../submit-button";
@@ -17,6 +18,8 @@ interface InvitePickerProps {
 const NONE: ReadonlySet<string> = new Set();
 
 export function InvitePicker({ action, contacts, groups, invitedIds }: InvitePickerProps): ReactElement {
+  const t = useMessages();
+  const { invite } = t.contacts;
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState(NONE);
   const invited = new Set(invitedIds);
@@ -27,13 +30,13 @@ export function InvitePicker({ action, contacts, groups, invitedIds }: InvitePic
     .map((g) => ({
       id: g.id,
       name: g.name,
-      detail: `${describeMembers(g.members)}: ${g.members.map((m) => m.name).join(", ")}`,
+      detail: `${describeMembers(g.members, t)}: ${g.members.map((m) => m.name).join(", ")}`,
     }));
   const contactItems = contacts
     .filter((c) => !invited.has(c.id) && matchesSearch(search, [c.name, c.phone, c.email]))
     .map((c) => {
       const covering = invitedGroups.find((g) => g.members.some((m) => m.id === c.id));
-      return { id: c.id, name: c.name, detail: covering ? `Already invited with ${covering.name}` : c.phone || c.email };
+      return { id: c.id, name: c.name, detail: covering ? invite.already(covering.name) : c.phone || c.email };
     });
 
   return (
@@ -44,12 +47,12 @@ export function InvitePicker({ action, contacts, groups, invitedIds }: InvitePic
         setChosen(NONE);
       }}
     >
-      <p className="text-sm text-muted">A group gets one invitation and one link for everyone in it.</p>
+      <p className="text-sm text-muted">{invite.hint}</p>
       <input
         className="input"
         type="search"
-        aria-label="Find groups or contacts"
-        placeholder="Find groups or contacts"
+        aria-label={invite.find}
+        placeholder={invite.find}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
@@ -62,7 +65,7 @@ export function InvitePicker({ action, contacts, groups, invitedIds }: InvitePic
         <input key={id} type="hidden" name={groups.some((g) => g.id === id) ? "group_id" : "contact_id"} value={id} />
       ))}
       <SubmitButton className="btn justify-self-start" disabled={chosen.size === 0}>
-        {chosen.size === 0 ? "Invite" : `Invite ${chosen.size}`}
+        {invite.submit(chosen.size)}
       </SubmitButton>
     </form>
   );

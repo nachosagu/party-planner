@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactElement } from "react";
+import { useMessages } from "@/i18n/client";
 import { nextHalfHour } from "@/utils/next-half-hour";
 
 interface StartsAtInputProps {
@@ -9,6 +10,7 @@ interface StartsAtInputProps {
 }
 
 export function StartsAtInput({ savedValue }: StartsAtInputProps): ReactElement {
+  const { form } = useMessages().party;
   const input = useRef<HTMLInputElement>(null);
 
   // Runs in the browser because the page is prerendered, without the user's clock or time zone. It runs
@@ -19,7 +21,7 @@ export function StartsAtInput({ savedValue }: StartsAtInputProps): ReactElement 
 
   return (
     <label className="field">
-      Date and time
+      {form.startsAt}
       <input
         ref={input}
         className="input"

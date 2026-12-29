@@ -1,17 +1,18 @@
 import type { ReactElement } from "react";
 import { setItemVendor, setVendorStatus } from "@/app/events/actions";
+import { getMessages } from "@/i18n/server";
 import type { EventItemRow, VendorStatus } from "@/lib/database.types";
 import { contactLink } from "@/utils/contact-link";
+import { itemLabel } from "@/utils/item-label";
 import { AutoSelect } from "../auto-submit";
 import { SubmitButton } from "../submit-button";
 
-const STATUSES: ReadonlyArray<{ readonly id: VendorStatus; readonly label: string }> = [
-  { id: "to_contact", label: "To contact" },
-  { id: "contacted", label: "Contacted" },
-  { id: "booked", label: "Booked" },
-];
+const STATUSES: ReadonlyArray<VendorStatus> = ["to_contact", "contacted", "booked"];
 
-export function VendorItem({ item }: { readonly item: EventItemRow }): ReactElement {
+export async function VendorItem({ item }: { readonly item: EventItemRow }): Promise<ReactElement> {
+  const t = await getMessages();
+  const { booking } = t.party;
+  const label = itemLabel(item, t);
   const { id, name, vendor_name, vendor_contact, vendor_status } = item;
   const link = contactLink(vendor_contact);
   const hasVendor = vendor_name !== "" || vendor_contact !== "";
@@ -28,11 +29,11 @@ export function VendorItem({ item }: { readonly item: EventItemRow }): ReactElem
             className="input"
             name="status"
             defaultValue={vendor_status}
-            aria-label={`Status of ${name}`}
+            aria-label={booking.statusOf(label)}
           >
             {STATUSES.map((status) => (
-              <option key={status.id} value={status.id}>
-                {status.label}
+              <option key={status} value={status}>
+                {booking.status[status]}
               </option>
             ))}
           </AutoSelect>
@@ -47,25 +48,25 @@ export function VendorItem({ item }: { readonly item: EventItemRow }): ReactElem
       )}
       {/* Folds itself after saving. */}
       <details key={`${vendor_name}|${vendor_contact}`}>
-        <summary className="min-h-11 cursor-pointer py-3 text-sm underline">{hasVendor ? "Edit vendor" : "Add vendor"}</summary>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm underline">{hasVendor ? booking.edit : booking.add}</summary>
         <form action={setItemVendor.bind(null, id)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input
             className="input min-w-0"
             name="vendor_name"
             defaultValue={vendor_name}
-            aria-label={`Vendor for ${name}`}
-            placeholder="Vendor"
+            aria-label={booking.vendorFor(label)}
+            placeholder={booking.vendor}
             maxLength={100}
           />
           <input
             className="input min-w-0"
             name="vendor_contact"
             defaultValue={vendor_contact}
-            aria-label={`Phone or email for ${name}`}
-            placeholder="Phone or email"
+            aria-label={booking.contactFor(label)}
+            placeholder={booking.contact}
             maxLength={200}
           />
-          <SubmitButton className="btn-secondary">Save vendor</SubmitButton>
+          <SubmitButton className="btn-secondary">{booking.save}</SubmitButton>
         </form>
       </details>
     </li>

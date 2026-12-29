@@ -1,0 +1,26 @@
+import { count } from "../plural";
+
+export const moderationEs = {
+  title: "Moderación",
+  changes: "Cambios sugeridos",
+  accept: "Aceptar",
+  additions: "Últimas aportaciones",
+  noAdditions: "Nadie ha añadido nada todavía.",
+  newOffer: "Nueva oferta",
+  undo: "Deshacer",
+  proposed: "Tipos propuestos",
+  proposedHint: "Primero, los que propone más gente. Los proveedores siguen sin tipo hasta que decidas.",
+  nothingPending: "No hay nada pendiente.",
+  approved: "Tipos aprobados",
+  rejected: "Tipos rechazados",
+  people: (n: number) => count(n, "persona", "personas"),
+  vendors: (n: number) => count(n, "proveedor", "proveedores"),
+  nameEs: "Nombre en español",
+  nameEn: "Nombre en inglés",
+  approve: "Aprobar",
+  taken: "Ya hay un tipo con ese nombre. Usa «Es lo mismo que» para unirlos.",
+  sameAs: "Es lo mismo que",
+  chooseType: "Elige un tipo",
+  merge: "Unir",
+  reject: "Rechazar",
+};

@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { getMessages } from "@/i18n/server";
 import type { EventItemRow, EventRow, ExpenseRow, GuestRow, TaskRow } from "@/lib/database.types";
 import { Budget } from "../budget";
 import { GuestList } from "../guest-list";
@@ -13,17 +14,19 @@ interface PlanningStepProps {
   readonly expenses: ReadonlyArray<ExpenseRow>;
 }
 
-export function PlanningStep({ event, items, guests, tasks, expenses }: PlanningStepProps): ReactElement {
+export async function PlanningStep(props: PlanningStepProps): Promise<ReactElement> {
+  const { event, items, guests, tasks, expenses } = props;
+  const { booking } = (await getMessages()).party;
   const kept = items.filter((item) => item.kept);
   const booked = kept.filter((item) => item.vendor_status === "booked").length;
   return (
     <>
       <section aria-labelledby="vendors-heading">
         <h2 id="vendors-heading" className="text-2xl font-semibold">
-          Vendors
+          {booking.title}
         </h2>
         <p className="mt-1 text-muted">
-          {kept.length === 0 ? "Nothing to book yet. Add items in the Ideas step." : `${booked} of ${kept.length} booked`}
+          {kept.length === 0 ? booking.none : booking.booked(booked, kept.length)}
         </p>
         <ul className="mt-3 divide-y divide-line">
           {kept.map((item) => (
@@ -33,8 +36,8 @@ export function PlanningStep({ event, items, guests, tasks, expenses }: Planning
       </section>
       <GuestList event={event} guests={guests} />
       <div className="grid gap-10 md:grid-cols-2">
-        <TaskList eventId={event.id} kind="todo" heading="To do" tasks={tasks} />
-        <TaskList eventId={event.id} kind="shopping" heading="Shopping" tasks={tasks} />
+        <TaskList eventId={event.id} kind="todo" tasks={tasks} />
+        <TaskList eventId={event.id} kind="shopping" tasks={tasks} />
       </div>
       <Budget event={event} items={items} expenses={expenses} />
     </>

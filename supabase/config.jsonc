@@ -282,13 +282,17 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // The first email confirms the address and later ones only sign in, but both are the same link to the user.
+      "template": {
+        "confirmation": {
+          "subject": "Entra en Party Planner · Sign in",
+          "content_path": "./supabase/templates/sign-in.html"
+        },
+        "magic_link": {
+          "subject": "Entra en Party Planner · Sign in",
+          "content_path": "./supabase/templates/sign-in.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

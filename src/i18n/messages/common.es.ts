@@ -1,0 +1,40 @@
+export const commonEs = {
+  language: "Idioma",
+  loading: "Cargando…",
+  cancel: "Cancelar",
+  remove: "Quitar",
+  removeNamed: (name: string) => `Quitar ${name}`,
+  edit: "Editar",
+  editNamed: (name: string) => `Editar ${name}`,
+  copied: "Copiado",
+  copyThisLink: "Copia este enlace",
+  signOut: "Cerrar sesión",
+  site: {
+    description: "Invitados, respuestas, tareas y presupuesto de tus fiestas.",
+    headline: "Organiza la fiesta, no la hoja de cálculo",
+    pitch:
+      "Ten los invitados, las tareas, la compra y el presupuesto en un solo sitio. Los invitados responden desde un enlace, sin crear una cuenta.",
+    start: "Empezar a organizar",
+  },
+  error: {
+    title: "Algo ha salido mal",
+    text: "Puede que tu último cambio no se haya guardado. Recarga la página e inténtalo de nuevo.",
+    reload: "Recargar",
+  },
+  notFound: {
+    title: "No lo hemos encontrado",
+    text: "Puede que el enlace esté incompleto o que lo que buscas ya no exista.",
+    home: "Ir a la página de inicio",
+  },
+  login: {
+    title: "Inicia sesión",
+    noPassword: "No necesitas contraseña.",
+    email: "Correo electrónico",
+    sendLink: "Enviarme un enlace",
+    google: "Continuar con Google",
+    orEmail: "o recibe un enlace por correo",
+    sent: "Revisa tu correo y abre el enlace en este navegador.",
+    emailFailed: "No hemos podido enviar el correo. Espera un minuto e inténtalo de nuevo.",
+    failed: "No se ha podido iniciar sesión. Inténtalo de nuevo.",
+  },
+};

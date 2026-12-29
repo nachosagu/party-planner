@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { LANGUAGE_COOKIE, toLanguage } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 
 // Proxies Google Places so the API key stays on the server and only signed-in users can spend its quota.
@@ -49,8 +50,7 @@ export async function GET(request: NextRequest) {
   const headers = {
     "Content-Type": "application/json",
     "X-Goog-Api-Key": key,
-    // Google answers in the browser's language.
-    "Accept-Language": request.headers.get("accept-language") ?? "en",
+    "Accept-Language": toLanguage(request.cookies.get(LANGUAGE_COOKIE)?.value),
   };
 
   try {

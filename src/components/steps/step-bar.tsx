@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { setEventStep } from "@/app/events/actions";
+import { getMessages } from "@/i18n/server";
 import type { PartyStep } from "@/lib/database.types";
 import { StepButton } from "./step-button";
 
@@ -8,17 +9,14 @@ interface StepBarProps {
   readonly current: PartyStep;
 }
 
-const STEPS: ReadonlyArray<{ readonly id: PartyStep; readonly label: string }> = [
-  { id: "ideas", label: "Ideas" },
-  { id: "deciding", label: "Decide" },
-  { id: "planning", label: "Plan" },
-];
+const STEPS: ReadonlyArray<PartyStep> = ["ideas", "deciding", "planning"];
 
-export function StepBar({ eventId, current }: StepBarProps): ReactElement {
+export async function StepBar({ eventId, current }: StepBarProps): Promise<ReactElement> {
+  const { steps } = (await getMessages()).party;
   return (
-    <nav aria-label="Steps">
+    <nav aria-label={steps.label}>
       <ol className="grid grid-cols-3 gap-2">
-        {STEPS.map(({ id, label }, i) => (
+        {STEPS.map((id, i) => (
           <li key={id}>
             <StepButton
               goToStep={setEventStep.bind(null, eventId, id)}
@@ -27,7 +25,7 @@ export function StepBar({ eventId, current }: StepBarProps): ReactElement {
                 id === current ? "border-accent font-semibold" : "border-line text-muted"
               }`}
             >
-              {i + 1} {label}
+              {i + 1} {steps[id]}
             </StepButton>
           </li>
         ))}

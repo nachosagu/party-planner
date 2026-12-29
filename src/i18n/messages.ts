@@ -1,0 +1,34 @@
+import type { Language } from "./config";
+import { commonEn } from "./messages/common.en";
+import { commonEs } from "./messages/common.es";
+import { contactsEn } from "./messages/contacts.en";
+import { contactsEs } from "./messages/contacts.es";
+import { guestsEn } from "./messages/guests.en";
+import { guestsEs } from "./messages/guests.es";
+import { moderationEn } from "./messages/moderation.en";
+import { moderationEs } from "./messages/moderation.es";
+import { partyEn } from "./messages/party.en";
+import { partyEs } from "./messages/party.es";
+import { vendorsEn } from "./messages/vendors.en";
+import { vendorsEs } from "./messages/vendors.es";
+
+// Spanish defines which texts exist. The type checker reports any that English is missing.
+const es = {
+  common: commonEs,
+  contacts: contactsEs,
+  guests: guestsEs,
+  moderation: moderationEs,
+  party: partyEs,
+  vendors: vendorsEs,
+};
+export type Messages = typeof es;
+const en: Messages = {
+  common: commonEn,
+  contacts: contactsEn,
+  guests: guestsEn,
+  moderation: moderationEn,
+  party: partyEn,
+  vendors: vendorsEn,
+};
+
+export const messagesFor = (language: Language): Messages => ({ es, en })[language];

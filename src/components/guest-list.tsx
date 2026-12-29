@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
 import { addGuest, inviteContacts, setGuestStatus } from "@/app/events/actions";
 import type { EventRow, GuestRow } from "@/lib/database.types";
+import { getMessages } from "@/i18n/server";
 import { loadAddressBook } from "@/lib/contacts";
 import { requireUser } from "@/lib/supabase/server";
 import { AutoSelect } from "./auto-submit";
@@ -16,26 +17,25 @@ interface GuestListProps {
   readonly guests: ReadonlyArray<GuestRow>;
 }
 
-export function GuestList({ event, guests }: GuestListProps): ReactElement {
+export async function GuestList({ event, guests }: GuestListProps): Promise<ReactElement> {
+  const t = (await getMessages()).guests;
   const coming = guests.filter((g) => g.status === "yes").reduce((sum, g) => sum + g.party_size, 0);
   const waiting = guests.filter((g) => g.status === "pending").length;
   return (
     <FoldSection
-      heading="Guests"
-      summary={guests.length === 0 ? "Nobody yet" : `${coming} coming, ${waiting} yet to reply`}
+      heading={t.title}
+      summary={guests.length === 0 ? t.nobody : t.summary(coming, waiting)}
       isEmpty={guests.length === 0}
     >
-      <CopyLink path={`/rsvp/${event.rsvp_token}`} label="Copy open invite link" />
-      <p className="mt-2 text-sm text-muted">
-        Share the open link with a group, or copy a guest’s own link to invite them by name.
-      </p>
+      <CopyLink path={`/rsvp/${event.rsvp_token}`} label={t.copyOpenLink} />
+      <p className="mt-2 text-sm text-muted">{t.linkHint}</p>
       <ul className="mt-4 divide-y divide-line">
         {guests.map((guest) => (
           <li key={guest.id} className="flex flex-wrap items-center gap-3 py-3">
             <div className="min-w-40 flex-1">
               <p className="font-medium break-words">
                 {guest.name}
-                {guest.party_size > 1 && <span className="text-muted"> (party of {guest.party_size})</span>}
+                {guest.party_size > 1 && <span className="text-muted"> {t.partyOf(guest.party_size)}</span>}
               </p>
               {guest.note && <p className="text-sm text-muted break-words">{guest.note}</p>}
             </div>
@@ -45,15 +45,15 @@ export function GuestList({ event, guests }: GuestListProps): ReactElement {
                 className="input"
                 name="status"
                 defaultValue={guest.status}
-                aria-label={`Reply from ${guest.name}`}
+                aria-label={t.replyFrom(guest.name)}
               >
-                <option value="pending">No reply yet</option>
-                <option value="yes">Coming</option>
-                <option value="maybe">Maybe</option>
-                <option value="no">Not coming</option>
+                <option value="pending">{t.status.pending}</option>
+                <option value="yes">{t.status.yes}</option>
+                <option value="maybe">{t.status.maybe}</option>
+                <option value="no">{t.status.no}</option>
               </AutoSelect>
             </form>
-            <CopyLink path={`/rsvp/${guest.invite_token}`} label="Copy link" />
+            <CopyLink path={`/rsvp/${guest.invite_token}`} label={t.copyLink} />
             <RemoveItem table="guests" id={guest.id} name={guest.name} />
           </li>
         ))}
@@ -62,8 +62,8 @@ export function GuestList({ event, guests }: GuestListProps): ReactElement {
         <InviteFromContacts eventId={event.id} guests={guests} />
       </Suspense>
       <form action={addGuest.bind(null, event.id)} className="mt-3 flex gap-2">
-        <input className="input flex-1" name="name" aria-label="Guest name" placeholder="Guest name" maxLength={100} required />
-        <SubmitButton className="btn-secondary">Add guest</SubmitButton>
+        <input className="input flex-1" name="name" aria-label={t.name} placeholder={t.name} maxLength={100} required />
+        <SubmitButton className="btn-secondary">{t.add}</SubmitButton>
       </form>
     </FoldSection>
   );
@@ -75,15 +75,15 @@ interface InviteFromContactsProps {
 }
 
 async function InviteFromContacts({ eventId, guests }: InviteFromContactsProps): Promise<ReactElement> {
-  const { supabase } = await requireUser();
+  const [{ supabase }, t] = await Promise.all([requireUser(), getMessages()]);
   const { contacts, groups } = await loadAddressBook(supabase);
   return (
     <details className="mt-3">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm underline">Invite from contacts</summary>
+      <summary className="min-h-11 cursor-pointer py-3 text-sm underline">{t.contacts.invite.title}</summary>
       <div className="card">
         {contacts.length === 0 && groups.length === 0 ? (
           <Link href="/contacts" className="inline-block py-3 underline">
-            Import or add contacts first
+            {t.contacts.invite.addFirst}
           </Link>
         ) : (
           <InvitePicker

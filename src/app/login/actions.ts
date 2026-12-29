@@ -1,8 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { RETURN_PATH_COOKIE } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
+import { safePath } from "@/utils/safe-path";
 
 async function callbackUrl() {
   const h = await headers();
@@ -11,7 +13,16 @@ async function callbackUrl() {
   return `${origin}/auth/callback`;
 }
 
-export async function signInWithGoogle() {
+/** Remembers the page that asked to sign in, or forgets an older one. */
+async function rememberReturnPath(form: FormData): Promise<void> {
+  const cookieStore = await cookies();
+  const next = safePath(String(form.get("next") ?? ""));
+  if (next) cookieStore.set(RETURN_PATH_COOKIE, next, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 3600 });
+  else cookieStore.delete(RETURN_PATH_COOKIE);
+}
+
+export async function signInWithGoogle(formData: FormData) {
+  await rememberReturnPath(formData);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
@@ -22,6 +33,7 @@ export async function signInWithGoogle() {
 }
 
 export async function signInWithEmail(formData: FormData) {
+  await rememberReturnPath(formData);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: String(formData.get("email") ?? "").trim(),

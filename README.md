@@ -46,6 +46,22 @@ Google treats this scope as sensitive, so it must verify the app before you open
 
 The import runs once and no Google token is stored. Importing again adds new contacts and updates the name, phone and email of the ones imported before. It never deletes anyone, and a contact removed here comes back if it is still in Google.
 
+## Languages and currency
+
+The app is in Spanish until someone picks English at the bottom of a page, which is remembered in a cookie. New parties and vendors start in euros.
+
+Texts live in `src/i18n/messages`, with one Spanish and one English file per area. Add a text to the Spanish file first: the type check fails until the English one has it too. Pages are in `src/app/[lang]`, but addresses don't show the language, because `src/proxy.ts` adds it.
+
+Sign-in emails use `supabase/templates/sign-in.html`. Locally, run `npm run db:stop` and `npm run db:start` after changing it. For the hosted project, paste it in Supabase under **Authentication > Emails**, in both **Confirm signup** and **Magic link**, with the subjects from `supabase/config.jsonc`.
+
+## Vendors
+
+Ideas come only from vendors that people add. To show a paid vendor first, set `promoted_until` in the `vendors` table to the date its promotion ends. To take a vendor out of the app, set `hidden` to `true`.
+
+Anyone signed in can fill in a vendor's missing details and add offers. Changes to details that are already there wait for a moderator, unless the vendor's creator makes them.
+
+Moderators see a "Moderation" link in the header, where they approve new vendor types, decide on suggested changes and undo additions. To make someone a moderator, add their user ID to the `moderators` table.
+
 ## Run the tests
 
 - `npm test` runs the unit and integration tests.

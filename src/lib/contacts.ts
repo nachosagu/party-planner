@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Messages } from "@/i18n/messages";
 import type { ContactKind, Database } from "./database.types";
 
 export interface Contact {
@@ -64,13 +65,8 @@ export async function loadAddressBook(supabase: SupabaseClient<Database>): Promi
   return { contacts, groups };
 }
 
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-
 /** For example "2 adults, 1 kid". */
-export function describeMembers(members: ReadonlyArray<Pick<Contact, "kind">>): string {
+export function describeMembers(members: ReadonlyArray<Pick<Contact, "kind">>, { contacts }: Messages): string {
   const kids = members.filter((m) => m.kind === "child").length;
-  const adults = members.length - kids;
-  return [adults > 0 && count(adults, "adult", "adults"), kids > 0 && count(kids, "kid", "kids")]
-    .filter(Boolean)
-    .join(", ");
+  return contacts.members(members.length - kids, kids);
 }

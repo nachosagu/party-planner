@@ -12,9 +12,11 @@ interface PartyPlanProps {
   readonly eventId: string;
   readonly items: ReadonlyArray<EventItemRow>;
   readonly types: ReadonlyArray<VendorType>;
+  /** Ideas with payments, which can be cancelled but not removed. */
+  readonly paidItemIds: ReadonlySet<string>;
 }
 
-export async function PartyPlan({ eventId, items, types }: PartyPlanProps): Promise<ReactElement> {
+export async function PartyPlan({ eventId, items, types, paidItemIds }: PartyPlanProps): Promise<ReactElement> {
   const [language, t] = await Promise.all([getLanguage(), getMessages()]);
   const { plan } = t.party;
   const addIdeas = (
@@ -40,6 +42,7 @@ export async function PartyPlan({ eventId, items, types }: PartyPlanProps): Prom
                 key={group.type?.id ?? "untyped"}
                 label={group.type?.name[language] ?? t.vendors.type.untyped}
                 items={group.items}
+                paidItemIds={paidItemIds}
                 t={t}
               />
             ))}
@@ -54,10 +57,11 @@ export async function PartyPlan({ eventId, items, types }: PartyPlanProps): Prom
 interface PlanGroupProps {
   readonly label: string;
   readonly items: ReadonlyArray<EventItemRow>;
+  readonly paidItemIds: ReadonlySet<string>;
   readonly t: Messages;
 }
 
-function PlanGroup({ label, items, t }: PlanGroupProps): ReactElement {
+function PlanGroup({ label, items, paidItemIds, t }: PlanGroupProps): ReactElement {
   return (
     <div>
       <h3 className="text-sm font-medium break-words text-muted">{label}</h3>
@@ -65,7 +69,11 @@ function PlanGroup({ label, items, t }: PlanGroupProps): ReactElement {
         {items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-3 py-1">
             <span className="min-w-0 break-words">{itemLabel(item, t)}</span>
-            <RemoveItem table="event_items" id={item.id} name={itemLabel(item, t)} />
+            {paidItemIds.has(item.id) ? (
+              <span className="max-w-[50%] py-2 text-right text-sm text-muted">{t.payments.hasPayments}</span>
+            ) : (
+              <RemoveItem table="event_items" id={item.id} name={itemLabel(item, t)} />
+            )}
           </li>
         ))}
       </ul>

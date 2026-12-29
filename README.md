@@ -21,7 +21,17 @@ You need Docker running. Everything here stays on your computer.
 
 `npm run db:stop` stops the stack and keeps its data. `npm run db:reset` erases the local data and applies all migrations again.
 
-`npm run dev` refuses to start if `NEXT_PUBLIC_SUPABASE_URL` is not a local address.
+`npm run dev` refuses to start if `NEXT_PUBLIC_SUPABASE_URL` is not a local address. `npm run start:dev` does the same as `npm run dev`.
+
+## Run it against the hosted Supabase
+
+`npm run start:prod` runs your code, with hot reload, against the hosted project at http://localhost:3300. **Everything you create, change or delete there is real.** Migrations you haven't pushed are missing there.
+
+1. Copy `.env.hosted.example` to `.env.hosted` and fill in the hosted project's URL and publishable key. Other values still come from `.env.local`.
+2. In the hosted project, under **Authentication > URL Configuration**, add `http://localhost:3300/auth/callback` to the redirect URLs. Otherwise sign-in sends you to the deployed site.
+3. To import Google contacts, also add `http://localhost:3300/contacts/google/callback` as an authorized redirect URI in the Google OAuth client.
+
+Stop `npm run dev` first, because only one of them can run at a time. They share the login cookie, so you may have to sign in again when you switch.
 
 ## Set up place search
 
@@ -74,6 +84,14 @@ select public.hash_email('someone@example.com');
 
 Keep **Confirm email** turned on in the hosted project, under **Authentication > Sign In / Providers > Email**. Without it, anyone could sign up with a listed address and become a moderator.
 
+## Payments
+
+Each idea has its payments, in the party's currency, in the Decide and Plan steps. A commission is added on top of the amount. Taking an idea out of the plan marks its payments as lost, and they still count as spent. An idea with payments can't be deleted.
+
+A payment can include a security deposit, for a part or all of it. That part isn't a cost while it should come back. It is listed under "Security deposits to get back", which asks for it from a day after the party starts. Whatever the vendor keeps becomes a cost.
+
+Receipts are pictures or PDFs of up to 10 MB in the private `payment-attachments` storage bucket. The browser sends them straight to storage, and `/api/attachments/<id>` opens them for the party's planners.
+
 ## Run the tests
 
 - `npm test` runs the unit and integration tests.
@@ -83,7 +101,7 @@ Keep **Confirm email** turned on in the hosted project, under **Authentication >
 
 1. Run `npx supabase migration new <name>` and write the SQL in the new file.
 2. Run `npm run db:reset` and test locally.
-3. To release it, run `npx supabase link --project-ref <project-ref>` once, then `npx supabase db push`. This is the step that changes the hosted project. It asks for the database password.
+3. To release it, run `npx supabase link --project-ref <project-ref>` once, then `npx supabase db push --remote`. This is the step that changes the hosted project. It asks for the database password.
 
 ## Deploy
 

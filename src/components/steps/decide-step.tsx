@@ -6,6 +6,7 @@ import { CURRENCIES, formatMoney } from "@/lib/format";
 import type { VendorType } from "@/lib/vendor-types";
 import { groupByType } from "@/utils/group-by-type";
 import { partyCost } from "@/utils/party-cost";
+import { usedLabels, type Payment } from "@/utils/payments";
 import { AutoPrice, AutoSelect } from "../auto-submit";
 import { DecideItem, PriceRow } from "./decide-item";
 import { StepButton } from "./step-button";
@@ -15,12 +16,15 @@ interface DecideStepProps {
   readonly items: ReadonlyArray<EventItemRow>;
   readonly types: ReadonlyArray<VendorType>;
   readonly expenses: ReadonlyArray<ExpenseRow>;
+  readonly payments: ReadonlyArray<Payment>;
 }
 
-export async function DecideStep({ event, items, types, expenses }: DecideStepProps): Promise<ReactElement> {
+export async function DecideStep(props: DecideStepProps): Promise<ReactElement> {
+  const { event, items, types, expenses, payments } = props;
   const [language, { party }] = await Promise.all([getLanguage(), getMessages()]);
   const t = party.decide;
-  const { total, left, other, unpriced } = partyCost(event, items, expenses);
+  const { total, left, other, unpriced } = partyCost(event, items, expenses, payments);
+  const knownLabels = usedLabels(payments);
   const money = (amount: number): string => formatMoney(amount, event.currency, language);
   return (
     <section aria-labelledby="decide-heading">
@@ -67,7 +71,17 @@ export async function DecideStep({ event, items, types, expenses }: DecideStepPr
             </p>
           </PriceRow>
         )}
-        {groupByType(items, types).flatMap((group) => group.items.map((item) => <DecideItem key={item.id} item={item} event={event} />))}
+        {groupByType(items, types).flatMap((group) =>
+          group.items.map((item) => (
+            <DecideItem
+              key={item.id}
+              item={item}
+              event={event}
+              payments={payments.filter((payment) => payment.item_id === item.id)}
+              knownLabels={knownLabels}
+            />
+          )),
+        )}
         {expenses.length > 0 && (
           <li className="flex justify-between gap-3 py-3">
             <span>{t.otherCosts}</span>

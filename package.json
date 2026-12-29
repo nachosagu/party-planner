@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3200",
+    "start:dev": "npm run dev",
+    "start:prod": "node scripts/start-prod.mjs",
     "build": "next build",
     "start": "next start -p 3200",
     "lint": "eslint",

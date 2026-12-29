@@ -19,6 +19,9 @@ export type VendorField =
 export type ChangeStatus = "applied" | "pending" | "rejected" | "undone";
 export type ProposalStatus = "pending" | "approved" | "rejected";
 export type VendorSource = "store" | "community";
+export type PaymentMethod = "cash" | "transfer";
+export type PaymentStatus = "paid" | "lost";
+export type CommissionSource = "bank" | "store" | "other";
 
 export type EventRow = {
   id: string;
@@ -163,6 +166,26 @@ export type ExpenseRow = {
   actual: number | null;
   created_at: string;
 };
+export type PaymentRow = {
+  id: string;
+  event_id: string;
+  item_id: string;
+  amount: number;
+  /** On top of the amount. */
+  commission: number;
+  commission_by: CommissionSource | null;
+  method: PaymentMethod;
+  paid_on: string;
+  labels: string[];
+  /** The part of the amount that comes back after the party. */
+  deposit: number;
+  /** How much of the deposit came back. Null while waiting for it. */
+  deposit_returned: number | null;
+  status: PaymentStatus;
+  created_at: string;
+};
+/** Its file is in storage, at `<event_id>/<payment_id>/<id>`. */
+export type PaymentAttachmentRow = { id: string; event_id: string; payment_id: string; name: string; created_at: string };
 export type Invitation = Pick<EventRow, "title" | "description" | "location" | "location_place_id" | "starts_at"> & {
   guest: Pick<GuestRow, "name" | "status" | "party_size" | "note"> | null;
 };
@@ -196,6 +219,8 @@ export type Database = {
       moderator_emails: Table<{ email_hash: string; label: string; created_at: string }, "email_hash" | "label">;
       tasks: Table<TaskRow, "event_id" | "title">;
       expenses: Table<ExpenseRow, "event_id" | "label">;
+      payments: Table<PaymentRow, "event_id" | "item_id" | "amount" | "method" | "paid_on">;
+      payment_attachments: Table<PaymentAttachmentRow, "event_id" | "payment_id" | "name">;
     };
     Views: Record<never, never>;
     Functions: {
@@ -226,6 +251,7 @@ export type Database = {
         Args: { p_event_id: string; p_group_ids: string[]; p_contact_ids: string[] };
         Returns: undefined;
       };
+      cancel_item: { Args: { p_item_id: string }; Returns: undefined };
       is_my_vendor: { Args: { p_vendor_id: string }; Returns: boolean };
       create_vendor: {
         Args: {
@@ -276,7 +302,7 @@ export type Database = {
       get_recommendation: { Args: { p_token: string }; Returns: Pick<VendorRow, "name" | "city"> | null };
       open_recommendation: { Args: { p_token: string }; Returns: string | null };
     };
-    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind; contact_kind: ContactKind; proposal_status: ProposalStatus; change_status: ChangeStatus; party_step: PartyStep; vendor_status: VendorStatus; vendor_source: VendorSource };
+    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind; contact_kind: ContactKind; proposal_status: ProposalStatus; change_status: ChangeStatus; party_step: PartyStep; vendor_status: VendorStatus; vendor_source: VendorSource; payment_method: PaymentMethod; payment_status: PaymentStatus; commission_source: CommissionSource };
     CompositeTypes: Record<never, never>;
   };
 };

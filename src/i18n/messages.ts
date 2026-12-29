@@ -11,6 +11,8 @@ import { moderationEn } from "./messages/moderation.en";
 import { moderationEs } from "./messages/moderation.es";
 import { partyEn } from "./messages/party.en";
 import { partyEs } from "./messages/party.es";
+import { paymentsEn } from "./messages/payments.en";
+import { paymentsEs } from "./messages/payments.es";
 import { vendorsEn } from "./messages/vendors.en";
 import { vendorsEs } from "./messages/vendors.es";
 
@@ -22,6 +24,7 @@ const es = {
   guests: guestsEs,
   moderation: moderationEs,
   party: partyEs,
+  payments: paymentsEs,
   vendors: vendorsEs,
 };
 export type Messages = typeof es;
@@ -32,6 +35,7 @@ const en: Messages = {
   guests: guestsEn,
   moderation: moderationEn,
   party: partyEn,
+  payments: paymentsEn,
   vendors: vendorsEn,
 };
 

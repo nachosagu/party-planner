@@ -1,20 +1,31 @@
 import type { ReactElement } from "react";
 import { setItemVendor, setVendorStatus } from "@/app/events/actions";
 import { getMessages } from "@/i18n/server";
-import type { EventItemRow, VendorStatus } from "@/lib/database.types";
+import type { EventItemRow, EventRow, VendorStatus } from "@/lib/database.types";
 import { contactLink } from "@/utils/contact-link";
 import { itemLabel } from "@/utils/item-label";
+import type { Payment } from "@/utils/payments";
+import { itemCost } from "@/utils/pricing";
 import { AutoSelect } from "../auto-submit";
+import { ItemPayments } from "../payments/item-payments";
 import { SubmitButton } from "../submit-button";
 
 const STATUSES: ReadonlyArray<VendorStatus> = ["to_contact", "contacted", "booked"];
 
-export async function VendorItem({ item }: { readonly item: EventItemRow }): Promise<ReactElement> {
+interface VendorItemProps {
+  readonly item: EventItemRow;
+  readonly event: EventRow;
+  readonly payments: ReadonlyArray<Payment>;
+  readonly knownLabels: ReadonlyArray<string>;
+}
+
+export async function VendorItem({ item, event, payments, knownLabels }: VendorItemProps): Promise<ReactElement> {
   const t = await getMessages();
   const { booking } = t.party;
   const label = itemLabel(item, t);
   const { id, name, vendor_name, vendor_contact, vendor_status } = item;
   const link = contactLink(vendor_contact);
+  const cost = itemCost(item, event);
   const hasVendor = vendor_name !== "" || vendor_contact !== "";
   return (
     <li className="py-3">
@@ -69,6 +80,12 @@ export async function VendorItem({ item }: { readonly item: EventItemRow }): Pro
           <SubmitButton className="btn-secondary">{booking.save}</SubmitButton>
         </form>
       </details>
+      <ItemPayments
+        item={{ id, eventId: event.id, label, price: cost.status === "known" ? cost.amount : null }}
+        currency={event.currency}
+        payments={payments}
+        knownLabels={knownLabels}
+      />
     </li>
   );
 }

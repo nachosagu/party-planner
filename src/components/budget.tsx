@@ -4,7 +4,9 @@ import type { EventItemRow, EventRow, ExpenseRow } from "@/lib/database.types";
 import { getLanguage, getMessages } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
 import { partyCost } from "@/utils/party-cost";
+import type { Payment } from "@/utils/payments";
 import { FoldSection } from "./fold-section";
+import { LostPayments } from "./payments/lost-payments";
 import { RemoveItem } from "./remove-item";
 import { SubmitButton } from "./submit-button";
 
@@ -12,14 +14,15 @@ interface BudgetProps {
   readonly event: EventRow;
   readonly items: ReadonlyArray<EventItemRow>;
   readonly expenses: ReadonlyArray<ExpenseRow>;
+  readonly payments: ReadonlyArray<Payment>;
 }
 
-export async function Budget({ event, items, expenses }: BudgetProps): Promise<ReactElement> {
+export async function Budget({ event, items, expenses, payments }: BudgetProps): Promise<ReactElement> {
   const [language, { party }] = await Promise.all([getLanguage(), getMessages()]);
   const t = party.budget;
   const money = (n: number): string => formatMoney(n, event.currency, language);
-  const { planned, spent, left } = partyCost(event, items, expenses);
-  const isEmpty = event.budget === 0 && planned === 0 && expenses.length === 0;
+  const { planned, spent, left } = partyCost(event, items, expenses, payments);
+  const isEmpty = event.budget === 0 && planned === 0 && expenses.length === 0 && payments.length === 0;
   return (
     <FoldSection heading={t.title} summary={isEmpty ? t.notSet : money(event.budget)} isEmpty={isEmpty}>
       <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -35,6 +38,7 @@ export async function Budget({ event, items, expenses }: BudgetProps): Promise<R
           </div>
         ))}
       </dl>
+      <LostPayments currency={event.currency} items={items} payments={payments} />
       <ul className="mt-4 divide-y divide-line">
         {expenses.map((expense) => (
           <li key={expense.id} className="flex flex-wrap items-center gap-3 py-3">

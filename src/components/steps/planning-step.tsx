@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { getMessages } from "@/i18n/server";
 import type { EventItemRow, EventRow, ExpenseRow, GuestRow, TaskRow } from "@/lib/database.types";
+import { usedLabels, type Payment } from "@/utils/payments";
 import { Budget } from "../budget";
 import { GuestList } from "../guest-list";
 import { TaskList } from "../task-list";
@@ -12,12 +13,14 @@ interface PlanningStepProps {
   readonly guests: ReadonlyArray<GuestRow>;
   readonly tasks: ReadonlyArray<TaskRow>;
   readonly expenses: ReadonlyArray<ExpenseRow>;
+  readonly payments: ReadonlyArray<Payment>;
 }
 
 export async function PlanningStep(props: PlanningStepProps): Promise<ReactElement> {
-  const { event, items, guests, tasks, expenses } = props;
+  const { event, items, guests, tasks, expenses, payments } = props;
   const { booking } = (await getMessages()).party;
   const kept = items.filter((item) => item.kept);
+  const knownLabels = usedLabels(payments);
   const booked = kept.filter((item) => item.vendor_status === "booked").length;
   return (
     <>
@@ -30,7 +33,13 @@ export async function PlanningStep(props: PlanningStepProps): Promise<ReactEleme
         </p>
         <ul className="mt-3 divide-y divide-line">
           {kept.map((item) => (
-            <VendorItem key={item.id} item={item} />
+            <VendorItem
+              key={item.id}
+              item={item}
+              event={event}
+              payments={payments.filter((payment) => payment.item_id === item.id)}
+              knownLabels={knownLabels}
+            />
           ))}
         </ul>
       </section>
@@ -39,7 +48,7 @@ export async function PlanningStep(props: PlanningStepProps): Promise<ReactEleme
         <TaskList eventId={event.id} kind="todo" tasks={tasks} />
         <TaskList eventId={event.id} kind="shopping" tasks={tasks} />
       </div>
-      <Budget event={event} items={items} expenses={expenses} />
+      <Budget event={event} items={items} expenses={expenses} payments={payments} />
     </>
   );
 }

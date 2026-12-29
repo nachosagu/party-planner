@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { partyCost } from "./party-cost";
 
-const unpricedItem = { price: null, kept: true, pricing: null, pricing_currency: null, quantity: 1 };
+const unpricedItem = { id: "cake", price: null, kept: true, pricing: null, pricing_currency: null, quantity: 1 };
 
 const event = { budget: 200, location: "", place_price: null, currency: "MXN", expected_guests: null };
 
@@ -9,35 +9,45 @@ describe("partyCost", () => {
   it("leaves skipped items out", () => {
     const items = [{ ...unpricedItem, price: 150 }, { ...unpricedItem, price: 90, kept: false }];
 
-    expect(partyCost(event, items, [])).toMatchObject({ planned: 150, left: 50, unpriced: 0 });
+    expect(partyCost(event, items, [], [])).toMatchObject({ planned: 150, left: 50, unpriced: 0 });
   });
 
   it("goes below zero when over budget", () => {
-    expect(partyCost(event, [{ ...unpricedItem, price: 240 }], []).left).toBe(-40);
+    expect(partyCost(event, [{ ...unpricedItem, price: 240 }], [], []).left).toBe(-40);
   });
 
   it("counts kept items and a place without a price, but not a price of zero", () => {
     const items = [unpricedItem, { ...unpricedItem, kept: false }, { ...unpricedItem, price: 0 }];
 
-    expect(partyCost({ ...event, location: "Retiro Park" }, items, [])).toMatchObject({ planned: 0, unpriced: 2 });
+    expect(partyCost({ ...event, location: "Retiro Park" }, items, [], [])).toMatchObject({ planned: 0, unpriced: 2 });
   });
 
   it("ignores the price of a place that was removed", () => {
-    expect(partyCost({ ...event, place_price: 100 }, [], []).planned).toBe(0);
-    expect(partyCost({ ...event, place_price: 100, location: "Retiro Park" }, [], []).planned).toBe(100);
+    expect(partyCost({ ...event, place_price: 100 }, [], [], []).planned).toBe(0);
+    expect(partyCost({ ...event, place_price: 100, location: "Retiro Park" }, [], [], []).planned).toBe(100);
   });
 
   it("uses the actual amount of other costs once it is known", () => {
     const expenses = [{ planned: 50, actual: 70 }, { planned: 20, actual: null }];
 
-    expect(partyCost(event, [], expenses)).toEqual({ planned: 70, spent: 70, other: 90, total: 90, left: 110, unpriced: 0 });
+    expect(partyCost(event, [], expenses, [])).toEqual({ planned: 70, spent: 70, other: 90, total: 90, left: 110, unpriced: 0 });
   });
 
   it("follows the number of people expected", () => {
     const menu = { ...unpricedItem, pricing: { kind: "person", price: 12 } as const, pricing_currency: "MXN" };
     const items = [menu, { ...unpricedItem, price: 50 }];
 
-    expect(partyCost(event, items, [])).toMatchObject({ total: 50, unpriced: 1 });
-    expect(partyCost({ ...event, expected_guests: 10 }, items, [])).toMatchObject({ total: 170, left: 30, unpriced: 0 });
+    expect(partyCost(event, items, [], [])).toMatchObject({ total: 50, unpriced: 1 });
+    expect(partyCost({ ...event, expected_guests: 10 }, items, [], [])).toMatchObject({ total: 170, left: 30, unpriced: 0 });
+  });
+
+  it("counts payments, also the ones of cancelled ideas", () => {
+    const paid = { amount: 300, commission: 10, deposit: 0, deposit_returned: null, status: "paid" } as const;
+    const items = [{ ...unpricedItem, price: 1000 }, { ...unpricedItem, id: "band", price: 500, kept: false }];
+    const payments = [{ ...paid, item_id: "cake" }, { ...paid, item_id: "band", status: "lost" } as const];
+
+    expect(partyCost({ ...event, budget: 2000 }, items, [], payments)).toMatchObject({
+      planned: 1000, spent: 620, total: 1320, left: 680,
+    });
   });
 });

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { EventItemRow, PartyStep, RsvpStatus, TaskKind, VendorStatus } from "@/lib/database.types";
+import { deleteAttachments } from "@/lib/payment-files";
 import { requireUser } from "@/lib/supabase/server";
 
 // Row-level security limits every query here to the signed-in user's own parties,
@@ -76,7 +77,12 @@ export async function setEventPlace(id: string, form: FormData): Promise<void> {
 }
 
 export async function deleteEvent(id: string) {
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
+  // Checked first, because collaborators can delete files but not the party.
+  const { data, error } = await supabase.from("events").select("owner_id").eq("id", id).single();
+  check(error);
+  if (data?.owner_id !== userId) throw new Error("Only the owner can delete the party");
+  await deleteAttachments(supabase, "event_id", id);
   check((await supabase.from("events").delete().eq("id", id)).error);
   redirect("/events");
 }
@@ -131,9 +137,13 @@ export async function setItemQuantity(id: string, form: FormData): Promise<void>
   refresh();
 }
 
+/** Taking an idea out also loses what was paid for it. Bringing it back leaves its payments as they are. */
 export async function setItemKept(id: string, form: FormData): Promise<void> {
   const { supabase } = await requireUser();
-  check((await supabase.from("event_items").update({ kept: form.has("kept") }).eq("id", id)).error);
+  const { error } = form.has("kept")
+    ? await supabase.from("event_items").update({ kept: true }).eq("id", id)
+    : await supabase.rpc("cancel_item", { p_item_id: id });
+  check(error);
   refresh();
 }
 

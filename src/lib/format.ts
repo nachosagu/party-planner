@@ -9,6 +9,10 @@ export function formatDate(startsAt: string, language: Language): string {
   );
 }
 
+/** A date without a time, such as "2026-12-01". */
+export const formatDay = (day: string, language: Language): string =>
+  new Intl.DateTimeFormat(LOCALES[language], { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day));
+
 export function formatMoney(amount: number, currency: string, language: Language): string {
   return new Intl.NumberFormat(LOCALES[language], { style: "currency", currency }).format(amount);
 }

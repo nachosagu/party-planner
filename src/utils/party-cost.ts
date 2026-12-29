@@ -1,9 +1,11 @@
-import type { EventItemRow, EventRow, ExpenseRow } from "@/lib/database.types";
+import type { EventItemRow, EventRow, ExpenseRow, PaymentRow } from "@/lib/database.types";
+import { expectedItemCost, paymentCost, sumMoney, type PaidAmounts } from "./payments";
 import { itemCost, type PricedItem } from "./pricing";
 
 export interface PartyCost {
   /** Kept items, the place and other costs at their planned price. */
   readonly planned: number;
+  /** Other costs already paid, and everything paid for ideas, also when it was lost. */
   readonly spent: number;
   /** Other costs, at the actual amount once it is known. */
   readonly other: number;
@@ -15,28 +17,30 @@ export interface PartyCost {
   readonly unpriced: number;
 }
 
-const sum = (amounts: ReadonlyArray<number>): number => amounts.reduce((total, amount) => total + amount, 0);
-
 export function partyCost(
   event: Pick<EventRow, "budget" | "location" | "place_price" | "currency" | "expected_guests">,
-  items: ReadonlyArray<PricedItem & Pick<EventItemRow, "kept">>,
+  items: ReadonlyArray<PricedItem & Pick<EventItemRow, "id" | "kept">>,
   expenses: ReadonlyArray<Pick<ExpenseRow, "planned" | "actual">>,
+  payments: ReadonlyArray<PaidAmounts & Pick<PaymentRow, "item_id">>,
 ): PartyCost {
-  const prices = items
-    .filter((item) => item.kept)
-    .map((item) => {
-      const cost = itemCost(item, event);
-      return cost.status === "known" ? cost.amount : null;
-    });
+  const priced = items.map((item) => {
+    const cost = itemCost(item, event);
+    return { ...item, amount: cost.status === "known" ? cost.amount : null };
+  });
+  const prices = priced.filter((item) => item.kept).map((item) => item.amount);
   if (event.location) prices.push(event.place_price);
-  const priced = sum(prices.map((price) => price ?? 0));
-  const other = sum(expenses.map((e) => e.actual ?? e.planned));
+  const expected = priced.map(({ id, kept, amount }) =>
+    expectedItemCost(amount, kept, payments.filter((payment) => payment.item_id === id)),
+  );
+  const place = event.location ? (event.place_price ?? 0) : 0;
+  const other = sumMoney(expenses.map((e) => e.actual ?? e.planned));
+  const total = sumMoney([...expected, place, other]);
   return {
-    planned: priced + sum(expenses.map((e) => e.planned)),
-    spent: sum(expenses.map((e) => e.actual ?? 0)),
+    planned: sumMoney([...prices.map((price) => price ?? 0), ...expenses.map((e) => e.planned)]),
+    spent: sumMoney([...expenses.map((e) => e.actual ?? 0), ...payments.map(paymentCost)]),
     other,
-    total: priced + other,
-    left: event.budget - priced - other,
+    total,
+    left: sumMoney([event.budget, -total]),
     unpriced: prices.filter((price) => price === null).length,
   };
 }

@@ -1,11 +1,11 @@
-# Project Standards: TDD, TypeScript, React, React Query & E2E
+# Project Standards: TDD, TypeScript, React (Mobile-First), React Query & E2E
 
 ## 1. Core Workflow: Strict Test-Driven Development (TDD)
 You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or behavioral change. **Never write production code before writing a failing test.**
 
 ### Step-by-Step Execution Protocol
 1. **RED (Write Failing Tests First)**
-   - **New User Flows / Features:** Start with a failing **E2E spec** (`e2e/*.spec.ts`) describing the end-to-end user journey, then write failing **unit/integration tests** (`*.test.ts(x)`) for the underlying hooks, utilities, and components.
+   - **New User Flows / Features:** Start with a failing **E2E spec** (`e2e/*.spec.ts`) describing the end-to-end user journey (including mobile viewport coverage), then write failing **unit/integration tests** (`*.test.ts(x)`) for the underlying hooks, utilities, and components.
    - **Bug Fixes / Isolated Logic:** Start with a failing unit/integration test reproducing the bug (and add/update an E2E test if the bug broke a multi-step user flow).
    - Run the relevant test suite to verify the new test fails for the right reason (missing behavior or assertion failure, not a syntax/compilation error).
    - **Stop and confirm** the test fails before writing production code.
@@ -29,11 +29,11 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 - **Structure:** Use the **Arrange-Act-Assert (AAA)** pattern with clear whitespace separating each phase.
 - **Naming:** Write descriptive test names that read like specifications: `it('completes order checkout and updates the order list')`.
 - **Unit & Integration Isolation:** Mock external I/O (API endpoints via MSW or boundary mocks, clock) rather than mocking React Query hooks directly.
-- **E2E Flow Protection:**
+- **E2E Flow Protection (Mobile & Desktop):**
   - Cover critical end-to-end paths (authentication, core CRUD flows, multi-step forms, navigation, and error recovery) against a real running app instance.
+  - **Mobile Viewport Verification:** Run critical user flow E2E tests on both a mobile viewport (e.g., `375x812`) and desktop viewport to catch overflow, hidden controls, or broken mobile navigation.
   - **No Arbitrary Sleeps:** Never use fixed timeouts (`page.waitForTimeout`, `sleep`). Rely on web-first assertions and deterministic network/UI state waits.
   - **Test Isolation:** Each E2E test must be independent, seed/clean its own state, and never rely on execution order from previous tests.
-  - Keep E2E tests focused on happy paths and critical failure flows; push exhaustive edge-case permutations down to fast unit/component tests.
 
 ---
 
@@ -52,7 +52,12 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 
 ---
 
-## 4. React Component Boundaries & Architecture
+## 4. React Component Boundaries & Mobile-First UI
+- **Mobile-First Styling & Layout:**
+  - **Design for small screens first (`320px–375px`):** Write base styles/classes for mobile viewports by default, and layer larger layouts progressively using min-width breakpoints (`sm:`, `md:`, `lg:` / `@media (min-width: ...)`). Never write desktop-first overrides (`max-width`).
+  - **Touch-Friendly Targets:** Ensure all interactive controls (buttons, links, inputs, toggles) have a minimum touch target of `44x44px` with adequate spacing to prevent mis-taps.
+  - **Zero Horizontal Overflow:** Avoid fixed pixel widths on containers; use fluid units (`%`, `rem`, `w-full`, CSS Grid/Flexbox wrapping) and responsive tables/cards on narrow screens.
+  - **Mobile Navigation & Modals:** Ensure drawers, menus, and dialogs fit within mobile viewports (`dvh` over `vh` where appropriate) and remain keyboard and touch accessible.
 - **Hard Line Limit (Max 300 Lines):**
   - **No `.tsx` component file may exceed 300 lines** (including imports, types, and JSX).
   - If a component approaches 200–250 lines or handles multiple distinct responsibilities, immediately decompose it during the **Refactor** phase.
@@ -88,7 +93,8 @@ You MUST follow the **Red-Green-Refactor** cycle for every feature, bug fix, or 
 ## 6. Verification & Completion Checklist
 Before finishing any task, execute and confirm all checks pass:
 1. Verify no `.tsx` component file exceeds **300 lines**.
-2. Run unit & integration tests (e.g., `npm test` / `vitest run`).
-3. Run E2E tests for affected user flows (e.g., `npx playwright test`).
-4. Run the TypeScript compiler check (`npx tsc --noEmit`).
-5. Run the linter/formatter (`npm run lint`).
+2. Verify UI layouts follow **mobile-first** rules (base mobile styles, `min-width` breakpoints, `>=44px` touch targets, no horizontal overflow).
+3. Run unit & integration tests (e.g., `npm test` / `vitest run`).
+4. Run E2E tests across mobile and desktop viewports for affected flows (e.g., `npx playwright test`).
+5. Run the TypeScript compiler check (`npx tsc --noEmit`).
+6. Run the linter/formatter (`npm run lint`).

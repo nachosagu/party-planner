@@ -33,6 +33,24 @@ The **Place** field suggests venues and addresses from Google. Without a key it 
 
 Google charges for usage beyond its free allowance, so set a quota on the API.
 
+## Set up Google contacts import
+
+**Contacts > Import from Google** copies the contacts of any Google account the user picks. It uses the same OAuth client as Google sign-in, and also works for people who sign in by email. The button only shows when the client is set.
+
+1. In the Google Cloud project of the OAuth client, enable the **People API**.
+2. In the OAuth client, add `http://localhost:3200/contacts/google/callback` as an authorized redirect URI, and `<your site>/contacts/google/callback` for the hosted app.
+3. On the consent screen, add the scope `https://www.googleapis.com/auth/contacts.readonly`. While the app is in testing, also add each person who will import as a test user.
+4. Set `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in `.env.local`, and in your hosting provider when you deploy.
+
+Google treats this scope as sensitive, so it must verify the app before you open it to the public.
+
+The import runs once and no Google token is stored. Importing again adds new contacts and updates the name, phone and email of the ones imported before. It never deletes anyone, and a contact removed here comes back if it is still in Google.
+
+## Run the tests
+
+- `npm test` runs the unit and integration tests.
+- `npm run test:e2e` runs the browser tests at desktop and mobile sizes. It needs the local Supabase stack, and starts the app if it isn't running. Run `npx playwright install chromium` once first.
+
 ## Change the database
 
 1. Run `npx supabase migration new <name>` and write the SQL in the new file.

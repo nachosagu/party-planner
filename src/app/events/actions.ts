@@ -52,6 +52,17 @@ export async function addGuest(eventId: string, form: FormData) {
   refresh();
 }
 
+export async function inviteContacts(eventId: string, form: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("invite_contacts", {
+    p_event_id: eventId,
+    p_group_ids: form.getAll("group_id").map(String),
+    p_contact_ids: form.getAll("contact_id").map(String),
+  });
+  check(error);
+  refresh();
+}
+
 export async function setGuestStatus(id: string, form: FormData) {
   const { supabase } = await requireUser();
   const status = text(form, "status") as RsvpStatus;

@@ -1,23 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AutoCheckbox, AutoSelect } from "@/components/auto-submit";
-import { CopyLink } from "@/components/copy-link";
+import { AutoCheckbox } from "@/components/auto-submit";
 import { DeleteEvent } from "@/components/delete-event";
 import { EventForm } from "@/components/event-form";
+import { GuestList } from "@/components/guest-list";
 import { MapLink } from "@/components/map-link";
+import { RemoveItem } from "@/components/remove-item";
 import { SubmitButton } from "@/components/submit-button";
-import type { EventRow, ExpenseRow, GuestRow, TaskKind, TaskRow } from "@/lib/database.types";
+import type { EventRow, ExpenseRow, TaskKind, TaskRow } from "@/lib/database.types";
 import { formatDate, formatMoney, isUuid } from "@/lib/format";
 import { requireUser } from "@/lib/supabase/server";
 import {
   addExpense,
-  addGuest,
   addTask,
   deleteEvent,
-  removeItem,
   setExpenseActual,
-  setGuestStatus,
   setTaskDone,
   updateEvent,
 } from "../actions";
@@ -65,77 +63,13 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </details>
       </header>
-      <Guests event={event.data} guests={guests.data ?? []} />
+      <GuestList event={event.data} guests={guests.data ?? []} />
       <div className="grid gap-10 md:grid-cols-2">
         <Tasks eventId={id} kind="todo" heading="To do" tasks={tasks.data ?? []} />
         <Tasks eventId={id} kind="shopping" heading="Shopping" tasks={tasks.data ?? []} />
       </div>
       <Budget event={event.data} expenses={expenses.data ?? []} />
     </div>
-  );
-}
-
-function Remove({ table, id, name }: { table: "guests" | "tasks" | "expenses"; id: string; name: string }) {
-  return (
-    <form action={removeItem.bind(null, table, id)}>
-      <SubmitButton className="btn-link" aria-label={`Remove ${name}`}>
-        Remove
-      </SubmitButton>
-    </form>
-  );
-}
-
-function Guests({ event, guests }: { event: EventRow; guests: GuestRow[] }) {
-  const coming = guests.filter((g) => g.status === "yes").reduce((sum, g) => sum + g.party_size, 0);
-  const waiting = guests.filter((g) => g.status === "pending").length;
-  return (
-    <section>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">Guests</h2>
-          <p className="text-sm text-muted">
-            {coming} coming, {waiting} yet to reply
-          </p>
-        </div>
-        <CopyLink path={`/rsvp/${event.rsvp_token}`} label="Copy open invite link" />
-      </div>
-      <p className="mt-2 text-sm text-muted">
-        Share the open link with a group, or copy a guest’s own link to invite them by name.
-      </p>
-      <ul className="mt-4 divide-y divide-line">
-        {guests.map((guest) => (
-          <li key={guest.id} className="flex flex-wrap items-center gap-3 py-3">
-            <div className="min-w-40 flex-1">
-              <p className="font-medium break-words">
-                {guest.name}
-                {guest.party_size > 1 && <span className="text-muted"> (party of {guest.party_size})</span>}
-              </p>
-              {guest.note && <p className="text-sm text-muted break-words">{guest.note}</p>}
-            </div>
-            <form action={setGuestStatus.bind(null, guest.id)}>
-              <AutoSelect
-                key={guest.status}
-                className="input"
-                name="status"
-                defaultValue={guest.status}
-                aria-label={`Reply from ${guest.name}`}
-              >
-                <option value="pending">No reply yet</option>
-                <option value="yes">Coming</option>
-                <option value="maybe">Maybe</option>
-                <option value="no">Not coming</option>
-              </AutoSelect>
-            </form>
-            <CopyLink path={`/rsvp/${guest.invite_token}`} label="Copy link" />
-            <Remove table="guests" id={guest.id} name={guest.name} />
-          </li>
-        ))}
-      </ul>
-      <form action={addGuest.bind(null, event.id)} className="mt-3 flex gap-2">
-        <input className="input flex-1" name="name" aria-label="Guest name" placeholder="Guest name" maxLength={100} required />
-        <SubmitButton className="btn-secondary">Add guest</SubmitButton>
-      </form>
-    </section>
   );
 }
 
@@ -169,7 +103,7 @@ function Tasks({
                 </span>
               </label>
             </form>
-            <Remove table="tasks" id={task.id} name={task.title} />
+            <RemoveItem table="tasks" id={task.id} name={task.title} />
           </li>
         ))}
       </ul>
@@ -233,7 +167,7 @@ function Budget({ event, expenses }: { event: EventRow; expenses: ExpenseRow[] }
               />
               <SubmitButton className="btn-secondary">Save</SubmitButton>
             </form>
-            <Remove table="expenses" id={expense.id} name={expense.label} />
+            <RemoveItem table="expenses" id={expense.id} name={expense.label} />
           </li>
         ))}
       </ul>

@@ -42,7 +42,7 @@ body {
     border-color: var(--line);
   }
   .btn-link {
-    @apply min-h-11 cursor-pointer text-sm underline disabled:opacity-60;
+    @apply min-h-11 min-w-11 cursor-pointer text-sm underline disabled:opacity-60;
   }
   .input {
     @apply min-h-11 rounded-lg border px-3 py-2 font-normal;

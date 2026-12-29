@@ -1,6 +1,7 @@
 // Mirrors supabase/migrations. Regenerate with `supabase gen types typescript`.
 export type RsvpStatus = "pending" | "yes" | "maybe" | "no";
 export type TaskKind = "todo" | "shopping";
+export type ContactKind = "adult" | "child";
 
 export type EventRow = {
   id: string;
@@ -23,7 +24,30 @@ export type GuestRow = {
   party_size: number;
   note: string;
   invite_token: string;
+  contact_id: string | null;
+  group_id: string | null;
   created_at: string;
+};
+export type ContactRow = {
+  id: string;
+  owner_id: string;
+  name: string;
+  phone: string;
+  email: string;
+  kind: ContactKind;
+  google_id: string | null;
+  created_at: string;
+};
+export type ContactGroupRow = {
+  id: string;
+  owner_id: string;
+  name: string;
+  created_at: string;
+};
+export type ContactGroupMemberRow = {
+  group_id: string;
+  contact_id: string;
+  owner_id: string;
 };
 export type TaskRow = {
   id: string;
@@ -58,6 +82,9 @@ export type Database = {
     Tables: {
       events: Table<EventRow, "title" | "starts_at">;
       guests: Table<GuestRow, "event_id" | "name">;
+      contacts: Table<ContactRow, "name">;
+      contact_groups: Table<ContactGroupRow, "name">;
+      contact_group_members: Table<ContactGroupMemberRow, "group_id" | "contact_id">;
       tasks: Table<TaskRow, "event_id" | "title">;
       expenses: Table<ExpenseRow, "event_id" | "label">;
     };
@@ -74,8 +101,21 @@ export type Database = {
         };
         Returns: string;
       };
+      save_contact_group: {
+        Args: {
+          p_id: string | null;
+          p_name: string;
+          p_contact_ids: string[];
+          p_new_members: { name: string; kind: ContactKind }[];
+        };
+        Returns: string;
+      };
+      invite_contacts: {
+        Args: { p_event_id: string; p_group_ids: string[]; p_contact_ids: string[] };
+        Returns: undefined;
+      };
     };
-    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind };
+    Enums: { rsvp_status: RsvpStatus; task_kind: TaskKind; contact_kind: ContactKind };
     CompositeTypes: Record<never, never>;
   };
 };

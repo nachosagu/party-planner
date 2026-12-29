@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agreedPrice, missingPrices } from "./agreed-items";
 
 // The same limits as the database.
 const MAX_PEOPLE = 100_000;
@@ -18,6 +19,8 @@ export type Pricing = z.infer<typeof pricingSchema>;
 export type PricingKind = Pricing["kind"];
 
 export interface PricedItem {
+  /** Its items. Once all have a price, their total wins over the other prices. */
+  readonly agreed?: ReadonlyArray<{ readonly price: number | null }>;
   /** Typed by the planners. It wins over the calculated one. */
   readonly price: number | null;
   readonly pricing: Pricing | null;
@@ -38,8 +41,17 @@ export type ItemCost =
 const known = (amount: number): ItemCost => ({ status: "known", amount: Math.round(amount * 100) / 100 });
 const unknown = (reason: Extract<ItemCost, { status: "unknown" }>["reason"]): ItemCost => ({ status: "unknown", reason });
 
-/** What an item costs a party in total. */
-export function itemCost({ price, pricing, pricing_currency, quantity }: PricedItem, party: PartySize): ItemCost {
+/** What an idea costs a party in total. While some of its items have no price, it is at least what the others cost. */
+export function itemCost(item: PricedItem, party: PartySize): ItemCost {
+  const { agreed = [] } = item;
+  const total = agreedPrice(agreed);
+  const estimate = estimatedCost(item, party);
+  if (total === null) return estimate;
+  if (missingPrices(agreed) === 0 || estimate.status === "unknown") return known(total);
+  return known(Math.max(total, estimate.amount));
+}
+
+function estimatedCost({ price, pricing, pricing_currency, quantity }: PricedItem, party: PartySize): ItemCost {
   if (price !== null) return known(price);
   if (pricing === null) return unknown("no_price");
   if (pricing_currency !== party.currency) return unknown("currency");

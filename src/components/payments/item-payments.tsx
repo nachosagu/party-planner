@@ -3,7 +3,7 @@
 import { useState, type ReactElement } from "react";
 import { useAddPayment } from "@/hooks/use-add-payment";
 import { useUploadAttachments } from "@/hooks/use-upload-attachments";
-import { useLanguage, useMessages } from "@/i18n/client";
+import { useMessages } from "@/i18n/client";
 import { formatMoney } from "@/lib/format";
 import { heldDeposit, paidTowardsPrice, paymentCost, sumMoney, type Payment } from "@/utils/payments";
 import { PaymentForm } from "./payment-form";
@@ -84,10 +84,9 @@ interface PaymentSummaryProps {
 }
 
 function PaymentSummary({ price, currency, payments }: PaymentSummaryProps): ReactElement | null {
-  const language = useLanguage();
   const { payments: t } = useMessages();
   if (payments.length === 0) return null;
-  const money = (amount: number): string => formatMoney(amount, currency, language);
+  const money = (amount: number): string => formatMoney(amount, currency);
   const paid = paidTowardsPrice(payments);
   const lost = sumMoney(payments.filter(({ status }) => status === "lost").map(paymentCost));
   const held = sumMoney(payments.map(heldDeposit));

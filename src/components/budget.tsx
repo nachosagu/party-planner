@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { addExpense, setExpenseActual } from "@/app/events/actions";
-import type { EventItemRow, EventRow, ExpenseRow } from "@/lib/database.types";
-import { getLanguage, getMessages } from "@/i18n/server";
+import type { EventRow, ExpenseRow, PlannedItem } from "@/lib/database.types";
+import { getMessages } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
 import { partyCost } from "@/utils/party-cost";
 import type { Payment } from "@/utils/payments";
@@ -12,15 +12,15 @@ import { SubmitButton } from "./submit-button";
 
 interface BudgetProps {
   readonly event: EventRow;
-  readonly items: ReadonlyArray<EventItemRow>;
+  readonly items: ReadonlyArray<PlannedItem>;
   readonly expenses: ReadonlyArray<ExpenseRow>;
   readonly payments: ReadonlyArray<Payment>;
 }
 
 export async function Budget({ event, items, expenses, payments }: BudgetProps): Promise<ReactElement> {
-  const [language, { party }] = await Promise.all([getLanguage(), getMessages()]);
+  const { party } = await getMessages();
   const t = party.budget;
-  const money = (n: number): string => formatMoney(n, event.currency, language);
+  const money = (n: number): string => formatMoney(n, event.currency);
   const { planned, spent, left } = partyCost(event, items, expenses, payments);
   const isEmpty = event.budget === 0 && planned === 0 && expenses.length === 0 && payments.length === 0;
   return (

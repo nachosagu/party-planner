@@ -1,4 +1,5 @@
 import type { EventItemRow, EventRow, ExpenseRow, PaymentRow } from "@/lib/database.types";
+import { missingPrices } from "./agreed-items";
 import { expectedItemCost, paymentCost, sumMoney, type PaidAmounts } from "./payments";
 import { itemCost, type PricedItem } from "./pricing";
 
@@ -13,7 +14,7 @@ export interface PartyCost {
   readonly total: number;
   /** What is expected to be left of the budget. Negative when over it. */
   readonly left: number;
-  /** How many kept items, including the place, have no price yet. */
+  /** How many kept ideas, including the place, have no price yet or have items without one. */
   readonly unpriced: number;
 }
 
@@ -27,8 +28,9 @@ export function partyCost(
     const cost = itemCost(item, event);
     return { ...item, amount: cost.status === "known" ? cost.amount : null };
   });
-  const prices = priced.filter((item) => item.kept).map((item) => item.amount);
-  if (event.location) prices.push(event.place_price);
+  const kept = priced.filter((item) => item.kept);
+  const placePrices = event.location ? [event.place_price] : [];
+  const prices = [...kept.map((item) => item.amount), ...placePrices];
   const expected = priced.map(({ id, kept, amount }) =>
     expectedItemCost(amount, kept, payments.filter((payment) => payment.item_id === id)),
   );
@@ -41,6 +43,8 @@ export function partyCost(
     other,
     total,
     left: sumMoney([event.budget, -total]),
-    unpriced: prices.filter((price) => price === null).length,
+    unpriced:
+      kept.filter(({ amount, agreed = [] }) => amount === null || missingPrices(agreed) > 0).length +
+      placePrices.filter((price) => price === null).length,
   };
 }

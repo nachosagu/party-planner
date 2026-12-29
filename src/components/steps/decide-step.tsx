@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { setEventBudget, setEventStep, setExpectedGuests, setPlacePrice } from "@/app/events/actions";
-import type { EventItemRow, EventRow, ExpenseRow } from "@/lib/database.types";
-import { getLanguage, getMessages } from "@/i18n/server";
+import type { EventRow, ExpenseRow, PlannedItem } from "@/lib/database.types";
+import { getMessages } from "@/i18n/server";
 import { CURRENCIES, formatMoney } from "@/lib/format";
 import type { VendorType } from "@/lib/vendor-types";
 import { groupByType } from "@/utils/group-by-type";
@@ -13,7 +13,7 @@ import { StepButton } from "./step-button";
 
 interface DecideStepProps {
   readonly event: EventRow;
-  readonly items: ReadonlyArray<EventItemRow>;
+  readonly items: ReadonlyArray<PlannedItem>;
   readonly types: ReadonlyArray<VendorType>;
   readonly expenses: ReadonlyArray<ExpenseRow>;
   readonly payments: ReadonlyArray<Payment>;
@@ -21,11 +21,11 @@ interface DecideStepProps {
 
 export async function DecideStep(props: DecideStepProps): Promise<ReactElement> {
   const { event, items, types, expenses, payments } = props;
-  const [language, { party }] = await Promise.all([getLanguage(), getMessages()]);
+  const { party } = await getMessages();
   const t = party.decide;
   const { total, left, other, unpriced } = partyCost(event, items, expenses, payments);
   const knownLabels = usedLabels(payments);
-  const money = (amount: number): string => formatMoney(amount, event.currency, language);
+  const money = (amount: number): string => formatMoney(amount, event.currency);
   return (
     <section aria-labelledby="decide-heading">
       <h2 id="decide-heading" className="text-2xl font-semibold">

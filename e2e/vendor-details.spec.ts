@@ -98,7 +98,7 @@ test("lets anyone add something else a vendor offers", async ({ page, user, crea
   await main.getByLabel("Price of each one (optional)").fill("50");
   await expectFitsSmallScreens(page, main);
   await main.getByRole("button", { name: "Add offer" }).click();
-  await expect(main.getByRole("listitem").filter({ hasText: "Karaoke" })).toContainText("MX$50.00 each");
+  await expect(main.getByRole("listitem").filter({ hasText: "Karaoke" })).toContainText("$50.00 each");
 
   // The same thing twice is refused.
   await main.getByRole("button", { name: "Add something they offer" }).click();

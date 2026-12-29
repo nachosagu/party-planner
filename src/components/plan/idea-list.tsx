@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { useLanguage, useMessages } from "@/i18n/client";
+import { useMessages } from "@/i18n/client";
 import { formatMoney } from "@/lib/format";
 import type { VendorIdea } from "@/lib/vendors";
 import { itemCost, type PartySize } from "@/utils/pricing";
@@ -33,7 +33,6 @@ interface IdeaCardProps {
 }
 
 function IdeaCard({ idea, party, onAdd }: IdeaCardProps): ReactElement {
-  const language = useLanguage();
   const { party: t, vendors } = useMessages();
   const { name, vendorId, vendorName, city, currency, priceFrom, pricing, recommendations, source } = idea;
   const cost = itemCost({ price: null, pricing, pricing_currency: currency, quantity: 1 }, party);
@@ -51,7 +50,7 @@ function IdeaCard({ idea, party, onAdd }: IdeaCardProps): ReactElement {
         {/* A price per item is already what one costs. */}
         {pricing?.kind !== "item" && cost.status === "known" && party.expected_guests !== null && (
           <p className="text-sm font-medium">
-            {vendors.pricing.forParty(formatMoney(cost.amount, currency, language), party.expected_guests)}
+            {vendors.pricing.forParty(formatMoney(cost.amount, currency), party.expected_guests)}
           </p>
         )}
         {recommendations > 0 && <p className="text-sm text-muted">{vendors.recommendations(recommendations)}</p>}

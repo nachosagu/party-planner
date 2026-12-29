@@ -1,0 +1,25 @@
+import { count } from "../plural";
+
+export const agreedEs = {
+  title: "Artículos",
+  titleOf: (item: string) => `Artículos de ${item}`,
+  hint: "Lo que tienes en mente o ya acordaste, aunque el proveedor no lo tenga en su lista. El precio puede esperar.",
+  inDeposits: (amount: string) => `${amount} de depósito`,
+  noPrice: "Sin precio todavía",
+  soFar: (amount: string) => `Los artículos suman ${amount} hasta ahora`,
+  totalOf: (n: number) => `Total de ${count(n, "artículo", "artículos")}`,
+  add: "Añadir artículo",
+  description: "Descripción",
+  descriptionHint: "Por ejemplo, tacos para 50 personas",
+  price: (currency: string) => `Precio (${currency})`,
+  priceHint: "Déjalo vacío si aún no lo sabes",
+  hasDeposit: "Requiere un depósito en garantía",
+  depositHint: "Aparte del precio. Te lo devuelven después de la fiesta.",
+  deposit: (currency: string) => `Depósito en garantía (${currency})`,
+  depositOf: (amount: string) => `Depósito en garantía de ${amount}`,
+  save: "Guardar artículo",
+  invalid: "Revisa la descripción y los importes.",
+  notSaved: "El artículo no se guardó. Inténtalo de nuevo.",
+  confirmRemove: (item: string) => `¿Quitar ${item} de los artículos?`,
+  confirmRemoveIdea: (idea: string, n: number) => `¿Quitar ${idea} y ${n === 1 ? "su artículo" : `sus ${n} artículos`}?`,
+};

@@ -23,7 +23,7 @@ export function PaymentRow({ payment, currency, knownLabels }: PaymentRowProps):
   const [isEditing, setIsEditing] = useState(false);
   const { id, amount, commission, commission_by, method, paid_on, labels, deposit, deposit_returned, status } = payment;
   const isLost = status === "lost";
-  const money = (value: number): string => formatMoney(value, currency, language);
+  const money = (value: number): string => formatMoney(value, currency);
   if (isEditing) {
     return (
       <li className="py-3">

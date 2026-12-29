@@ -99,6 +99,20 @@ export type EventItemRow = {
   vendor_status: VendorStatus;
   created_at: string;
 };
+/** Something planned for an idea, or agreed on with its vendor, in the party's currency. */
+export type AgreedItemRow = {
+  id: string;
+  event_id: string;
+  item_id: string;
+  description: string;
+  /** Null until it is known. */
+  price: number | null;
+  /** Asked on top of the price, and given back after the party. */
+  deposit: number;
+  created_at: string;
+};
+/** An idea with its items. */
+export type PlannedItem = EventItemRow & { readonly agreed: ReadonlyArray<AgreedItemRow> };
 /** `created_by` exists too, and `added_by` in offers, but only the database can read them. */
 export type VendorRow = {
   id: string;
@@ -210,6 +224,7 @@ export type Database = {
       contact_groups: Table<ContactGroupRow, "name">;
       contact_group_members: Table<ContactGroupMemberRow, "group_id" | "contact_id">;
       event_items: Table<EventItemRow, "event_id" | "name">;
+      agreed_items: Table<AgreedItemRow, "event_id" | "item_id" | "description">;
       vendors: Table<VendorRow, "name" | "city">;
       vendor_offers: Table<VendorOfferRow, "vendor_id" | "name">;
       vendor_types: Table<VendorTypeRow, "name_es" | "name_en">;

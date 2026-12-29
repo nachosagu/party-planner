@@ -17,12 +17,12 @@ test("adds things a vendor sells per item, per person and by group size", async 
   await start("Cake", "Per item");
   await main.getByLabel("Price of each one (optional)").fill("30");
   await main.getByRole("button", { name: "Add offer" }).click();
-  await expect(offer("Cake")).toContainText("MX$30.00 each");
+  await expect(offer("Cake")).toContainText("$30.00 each");
 
   await start("Menu", "Per person");
   await main.getByLabel("Price per person (optional)").fill("12");
   await main.getByRole("button", { name: "Add offer" }).click();
-  await expect(offer("Menu")).toContainText("MX$12.00 per person");
+  await expect(offer("Menu")).toContainText("$12.00 per person");
 
   // The second group shares its limit with the first, as people say it.
   await start("Buffet", "By group size");
@@ -40,14 +40,14 @@ test("adds things a vendor sells per item, per person and by group size", async 
   await expect(main.getByRole("alert")).toContainText("Check the prices.");
   await second.getByLabel("From (people)").fill("50");
   await main.getByRole("button", { name: "Add offer" }).click();
-  await expect(offer("Buffet")).toContainText("25–50 people: MX$400.00");
-  await expect(offer("Buffet")).toContainText("51–100 people: MX$700.00");
+  await expect(offer("Buffet")).toContainText("25–50 people: $400.00");
+  await expect(offer("Buffet")).toContainText("51–100 people: $700.00");
 
   // Whoever added it can correct the price.
   await main.getByRole("button", { name: "Edit price of Menu" }).click();
   await main.getByLabel("Price per person (optional)").fill("15");
   await main.getByRole("button", { name: "Save price" }).click();
-  await expect(offer("Menu")).toContainText("MX$15.00 per person");
+  await expect(offer("Menu")).toContainText("$15.00 per person");
   await expectFitsSmallScreens(page, main);
 });
 
@@ -57,7 +57,7 @@ test("only offers to edit a price to whoever can", async ({ page, user, createUs
 
   await page.goto(`/vendors/${vendor.id}`);
 
-  await expect(page.getByRole("main")).toContainText("MX$12.00 per person");
+  await expect(page.getByRole("main")).toContainText("$12.00 per person");
   await expect(page.getByRole("button", { name: "Edit price of Pizza" })).toHaveCount(0);
 });
 
@@ -86,33 +86,33 @@ test("adds up what everything costs for the people expected", async ({ page, use
   const item = (name: string) => main.getByRole("listitem").filter({ hasText: name });
 
   // Until the number of people is known, only the cake has a cost.
-  await expect(total).toContainText("Estimated total MX$30.00");
+  await expect(total).toContainText("Estimated total $30.00");
   await expect(total).toContainText("2 without a price");
   const people = page.getByLabel("People expected");
   await people.fill("50");
   await people.blur();
-  await expect(total).toContainText("Estimated total MX$1,030.00");
-  await expect(total).toContainText("MX$970.00 left");
-  await expect(item(menu.name)).toContainText("MX$12.00 × 50 people = MX$600.00");
-  await expect(item(buffet.name)).toContainText("MX$400.00 for 50 people");
+  await expect(total).toContainText("Estimated total $1,030.00");
+  await expect(total).toContainText("$970.00 left");
+  await expect(item(menu.name)).toContainText("$12.00 × 50 people = $600.00");
+  await expect(item(buffet.name)).toContainText("$400.00 for 50 people");
   await expectFitsSmallScreens(page, main);
 
   await people.fill("51");
   await people.blur();
-  await expect(item(buffet.name)).toContainText("MX$700.00 for 51 people");
-  await expect(total).toContainText("Estimated total MX$1,342.00");
+  await expect(item(buffet.name)).toContainText("$700.00 for 51 people");
+  await expect(total).toContainText("Estimated total $1,342.00");
   await page.getByLabel(`Quantity of Cake from ${cake.name}`).fill("2");
   await page.getByLabel(`Quantity of Cake from ${cake.name}`).blur();
-  await expect(total).toContainText("Estimated total MX$1,372.00");
+  await expect(total).toContainText("Estimated total $1,372.00");
 
   // An agreed price wins, and clearing it brings the calculated one back.
   const agreed = page.getByLabel(`Price of Menu from ${menu.name}`);
   await agreed.fill("500");
   await agreed.blur();
-  await expect(total).toContainText("Estimated total MX$1,260.00");
+  await expect(total).toContainText("Estimated total $1,260.00");
   await agreed.fill("");
   await agreed.blur();
-  await expect(total).toContainText("Estimated total MX$1,372.00");
+  await expect(total).toContainText("Estimated total $1,372.00");
 
   await people.fill("120");
   await people.blur();
@@ -122,7 +122,7 @@ test("adds up what everything costs for the people expected", async ({ page, use
   await page.getByRole("button", { name: "Start planning" }).click();
   await expect(page.getByText("120 people expected · 0 confirmed")).toBeVisible();
   // 12 × 120, and two cakes.
-  await expect(main.getByText("MX$1,500.00")).toBeVisible();
+  await expect(main.getByText("$1,500.00")).toBeVisible();
 });
 
 test("does not add up a vendor in another currency", async ({ page, user }) => {

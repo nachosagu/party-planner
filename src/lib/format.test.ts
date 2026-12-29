@@ -7,11 +7,24 @@ const plainSpaces = (text: string): string => text.replace(/\s/g, " ");
 
 describe("formatMoney", () => {
   it.each([
-    { lang: "es", currency: "EUR", expected: "80,00 €" },
-    { lang: "en", currency: "EUR", expected: "€80.00" },
-    { lang: "en", currency: "USD", expected: "$80.00" },
-  ] as const)("writes $currency in $lang", ({ lang, currency, expected }) => {
-    expect(plainSpaces(formatMoney(80, currency, lang))).toBe(expected);
+    { amount: 4800.5, expected: "$4,800.50" },
+    { amount: 1234567.891, expected: "$1,234,567.89" },
+    { amount: 80, expected: "$80.00" },
+    { amount: 0, expected: "$0.00" },
+    { amount: -4800.5, expected: "-$4,800.50" },
+  ])("writes $amount pesos as $expected", ({ amount, expected }) => {
+    expect(formatMoney(amount, "MXN")).toBe(expected);
+  });
+
+  it.each([
+    { currency: "EUR", expected: "€4,800.50" },
+    { currency: "GBP", expected: "£4,800.50" },
+    { currency: "USD", expected: "$4,800.50 USD" },
+    { currency: "ARS", expected: "$4,800.50 ARS" },
+    { currency: "COP", expected: "$4,800.50 COP" },
+    { currency: "CLP", expected: "$4,800.50 CLP" },
+  ])("tells $currency from pesos", ({ currency, expected }) => {
+    expect(plainSpaces(formatMoney(4800.5, currency))).toBe(expected);
   });
 });
 

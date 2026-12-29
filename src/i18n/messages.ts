@@ -1,4 +1,6 @@
 import type { Language } from "./config";
+import { agreedEn } from "./messages/agreed.en";
+import { agreedEs } from "./messages/agreed.es";
 import { commonEn } from "./messages/common.en";
 import { collaboratorsEn } from "./messages/collaborators.en";
 import { collaboratorsEs } from "./messages/collaborators.es";
@@ -18,6 +20,7 @@ import { vendorsEs } from "./messages/vendors.es";
 
 // Spanish defines which texts exist. The type checker reports any that English is missing.
 const es = {
+  agreed: agreedEs,
   collaborators: collaboratorsEs,
   common: commonEs,
   contacts: contactsEs,
@@ -29,6 +32,7 @@ const es = {
 };
 export type Messages = typeof es;
 const en: Messages = {
+  agreed: agreedEn,
   collaborators: collaboratorsEn,
   common: commonEn,
   contacts: contactsEn,

@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { getMessages } from "@/i18n/server";
-import type { EventItemRow, EventRow, ExpenseRow, GuestRow, TaskRow } from "@/lib/database.types";
+import type { EventRow, ExpenseRow, GuestRow, PlannedItem, TaskRow } from "@/lib/database.types";
 import { usedLabels, type Payment } from "@/utils/payments";
 import { Budget } from "../budget";
 import { GuestList } from "../guest-list";
@@ -9,7 +9,7 @@ import { VendorItem } from "./vendor-item";
 
 interface PlanningStepProps {
   readonly event: EventRow;
-  readonly items: ReadonlyArray<EventItemRow>;
+  readonly items: ReadonlyArray<PlannedItem>;
   readonly guests: ReadonlyArray<GuestRow>;
   readonly tasks: ReadonlyArray<TaskRow>;
   readonly expenses: ReadonlyArray<ExpenseRow>;

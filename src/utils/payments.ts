@@ -59,7 +59,8 @@ export function fileProblem({ type, size }: Pick<File, "type" | "size">): "type"
 export const MAX_LABELS = 10;
 export const MAX_LABEL_LENGTH = 50;
 
-const typedAmount = z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/).transform(Number);
+/** An amount as people type it, with up to two decimals. */
+export const typedAmount = z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/).transform(Number);
 const optionalAmount = z.union([z.literal("").transform(() => 0), typedAmount]);
 const paymentSchema = z.object({
   amount: typedAmount.pipe(z.number().positive()),

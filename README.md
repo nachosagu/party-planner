@@ -58,7 +58,7 @@ The import runs once and no Google token is stored. Importing again adds new con
 
 ## Languages and currency
 
-The app is in Spanish until someone picks English at the bottom of a page, which is remembered in a cookie. New parties and vendors start in Mexican pesos.
+The app is in Spanish until someone picks English at the bottom of a page, which is remembered in a cookie. New parties and vendors start in Mexican pesos. Amounts are written like `$4,800.50` in both languages, and dollars or other pesos add their code, as in `$4,800.50 USD`.
 
 Texts live in `src/i18n/messages`, with one Spanish and one English file per area. Add a text to the Spanish file first: the type check fails until the English one has it too. Pages are in `src/app/[lang]`, but addresses don't show the language, because `src/proxy.ts` adds it.
 
@@ -83,6 +83,14 @@ select public.hash_email('someone@example.com');
 ```
 
 Keep **Confirm email** turned on in the hosted project, under **Authentication > Sign In / Providers > Email**. Without it, anyone could sign up with a listed address and become a moderator.
+
+## Items
+
+In every step, each idea can list its items: what you have in mind for the party, or already agreed on with the vendor. An item has a description, a price once you know it, and an optional security deposit. They can be anything, and don't change what the vendor offers in the app.
+
+Once every item has a price, their total replaces the price in the Decide step, which comes back if you remove them all. Until then the estimate stays, unless the priced items already cost more, and the idea counts as "without a price". Items live in the `agreed_items` table.
+
+The deposit is on top of the price and isn't a cost, because it comes back. It is only what the vendor asks for: record it as a payment once you hand it over.
 
 ## Payments
 

@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { getLanguage, getMessages } from "@/i18n/server";
+import { getMessages } from "@/i18n/server";
 import type { EventItemRow } from "@/lib/database.types";
 import { formatMoney } from "@/lib/format";
 import { itemLabel } from "@/utils/item-label";
@@ -16,7 +16,7 @@ interface DepositReminderProps {
 /** Security deposits that didn't come back yet. After the party it asks to claim them. */
 export async function DepositReminder(props: DepositReminderProps): Promise<ReactElement | null> {
   const { currency, items, payments, isOver } = props;
-  const [language, t] = await Promise.all([getLanguage(), getMessages()]);
+  const t = await getMessages();
   const { deposit } = t.payments;
   const held = items.flatMap((item) =>
     payments
@@ -24,7 +24,7 @@ export async function DepositReminder(props: DepositReminderProps): Promise<Reac
       .map((payment) => ({ payment, label: itemLabel(item, t), contact: item.vendor_contact })),
   );
   if (held.length === 0) return null;
-  const money = (amount: number): string => formatMoney(amount, currency, language);
+  const money = (amount: number): string => formatMoney(amount, currency);
   return (
     <section aria-labelledby="deposits-heading" className={`card ${isOver ? "border-2 border-accent" : ""}`}>
       <h2 id="deposits-heading" className="text-xl font-semibold">

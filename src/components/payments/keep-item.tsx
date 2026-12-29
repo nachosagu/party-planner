@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 import { setItemKept } from "@/app/events/actions";
-import { useLanguage, useMessages } from "@/i18n/client";
+import { useMessages } from "@/i18n/client";
 import { formatMoney } from "@/lib/format";
 import { AutoCheckbox } from "../auto-submit";
 
@@ -16,7 +16,6 @@ interface KeepItemProps {
 }
 
 export function KeepItem({ id, label, kept, paid, currency }: KeepItemProps): ReactElement {
-  const language = useLanguage();
   const { party, payments } = useMessages();
   return (
     <form action={setItemKept.bind(null, id)}>
@@ -29,7 +28,7 @@ export function KeepItem({ id, label, kept, paid, currency }: KeepItemProps): Re
           className="size-5 shrink-0 accent-accent"
           onClick={(event) => {
             const isCancelling = !event.currentTarget.checked && paid > 0;
-            const question = payments.confirmCancel(label, formatMoney(paid, currency, language));
+            const question = payments.confirmCancel(label, formatMoney(paid, currency));
             if (isCancelling && !window.confirm(question)) event.preventDefault();
           }}
         />

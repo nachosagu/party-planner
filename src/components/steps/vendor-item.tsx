@@ -1,11 +1,12 @@
 import type { ReactElement } from "react";
 import { setItemVendor, setVendorStatus } from "@/app/events/actions";
 import { getMessages } from "@/i18n/server";
-import type { EventItemRow, EventRow, VendorStatus } from "@/lib/database.types";
+import type { EventRow, PlannedItem, VendorStatus } from "@/lib/database.types";
 import { contactLink } from "@/utils/contact-link";
 import { itemLabel } from "@/utils/item-label";
 import type { Payment } from "@/utils/payments";
 import { itemCost } from "@/utils/pricing";
+import { AgreedItems } from "../agreed/agreed-items";
 import { AutoSelect } from "../auto-submit";
 import { ItemPayments } from "../payments/item-payments";
 import { SubmitButton } from "../submit-button";
@@ -13,7 +14,7 @@ import { SubmitButton } from "../submit-button";
 const STATUSES: ReadonlyArray<VendorStatus> = ["to_contact", "contacted", "booked"];
 
 interface VendorItemProps {
-  readonly item: EventItemRow;
+  readonly item: PlannedItem;
   readonly event: EventRow;
   readonly payments: ReadonlyArray<Payment>;
   readonly knownLabels: ReadonlyArray<string>;
@@ -80,6 +81,7 @@ export async function VendorItem({ item, event, payments, knownLabels }: VendorI
           <SubmitButton className="btn-secondary">{booking.save}</SubmitButton>
         </form>
       </details>
+      <AgreedItems item={{ id, eventId: event.id, label }} currency={event.currency} agreed={item.agreed} />
       <ItemPayments
         item={{ id, eventId: event.id, label, price: cost.status === "known" ? cost.amount : null }}
         currency={event.currency}

@@ -189,7 +189,7 @@ describe("ItemPayments", () => {
 
     const [lost, deposit] = screen.getAllByRole("listitem", { hidden: true });
     expect(within(lost!).getByText("Lost")).toBeTruthy();
-    expect(within(deposit!).getByText("MX$500.00 security deposit to get back")).toBeTruthy();
+    expect(within(deposit!).getByText("$500.00 security deposit to get back")).toBeTruthy();
     // Nothing of it can be lost.
     expect(within(deposit!).queryByRole("button", { name: "Mark as lost", hidden: true })).toBeNull();
   });

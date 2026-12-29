@@ -41,6 +41,24 @@ describe("partyCost", () => {
     expect(partyCost({ ...event, expected_guests: 10 }, items, [], [])).toMatchObject({ total: 170, left: 30, unpriced: 0 });
   });
 
+  it("counts what was agreed for kept ideas, without its deposits", () => {
+    const agreed = [{ price: 90, deposit: 500 }, { price: 30, deposit: 0 }];
+    const items = [{ ...unpricedItem, price: 10, agreed }, { ...unpricedItem, id: "band", kept: false, agreed }];
+
+    expect(partyCost(event, items, [], [])).toMatchObject({ planned: 120, total: 120, left: 80, unpriced: 0 });
+  });
+
+  it("counts a kept idea as unpriced while any of its items is", () => {
+    const agreed = [{ price: 90 }, { price: null }];
+    const items = [
+      { ...unpricedItem, agreed },
+      { ...unpricedItem, id: "dj", price: 100, agreed },
+      { ...unpricedItem, id: "band", kept: false, agreed },
+    ];
+
+    expect(partyCost(event, items, [], [])).toMatchObject({ total: 190, unpriced: 2 });
+  });
+
   it("counts payments, also the ones of cancelled ideas", () => {
     const paid = { amount: 300, commission: 10, deposit: 0, deposit_returned: null, status: "paid" } as const;
     const items = [{ ...unpricedItem, price: 1000 }, { ...unpricedItem, id: "band", price: 500, kept: false }];

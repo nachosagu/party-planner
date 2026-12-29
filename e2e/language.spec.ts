@@ -45,10 +45,10 @@ test("plans a party in Spanish and in Mexican pesos", async ({ page, user }) => 
   await page.getByRole("button", { name: "Decidir qué se queda" }).click();
 
   await expect(page.getByLabel("Moneda").last()).toHaveValue("MXN");
-  await page.getByLabel("Tu presupuesto").fill("200");
+  await page.getByLabel("Tu presupuesto").fill("5000");
   await page.getByLabel("Precio de Tortilla").fill("80");
   await page.getByLabel("Precio de Tortilla").blur();
-  await expect(page.getByRole("status", { name: "Total" })).toContainText(/Quedan 120,00\sMXN/);
+  await expect(page.getByRole("status", { name: "Total" })).toContainText("Quedan $4,920.00");
   await expectFitsSmallScreens(page, main);
   await page.getByRole("button", { name: "Empezar a organizar" }).click();
 
@@ -108,7 +108,7 @@ test("adds and recommends a vendor in Spanish", async ({ page, user }) => {
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Comunidad");
   await expect(page.getByRole("main")).toContainText("0 recomendaciones");
-  await expect(page.getByRole("main")).toContainText(/80,00\sMXN cada uno/);
+  await expect(page.getByRole("main")).toContainText("$80.00 cada uno");
   await page.getByRole("button", { name: "Recomendar a un amigo" }).click();
   await expect(page.getByRole("textbox", { name: "Enlace para tu amigo" })).toHaveValue(/\/recommend\//);
   await expectFitsSmallScreens(page, page.locator("header, main, footer"));

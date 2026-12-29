@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { getLanguage, getMessages } from "@/i18n/server";
+import { getMessages } from "@/i18n/server";
 import type { EventItemRow } from "@/lib/database.types";
 import { formatMoney } from "@/lib/format";
 import { itemLabel } from "@/utils/item-label";
@@ -13,7 +13,7 @@ interface LostPaymentsProps {
 
 /** Money that was spent for nothing, also on ideas that are no longer in the plan. */
 export async function LostPayments({ currency, items, payments }: LostPaymentsProps): Promise<ReactElement | null> {
-  const [language, t] = await Promise.all([getLanguage(), getMessages()]);
+  const t = await getMessages();
   const lost = items.flatMap((item) =>
     payments
       .filter((payment) => payment.item_id === item.id && payment.status === "lost")
@@ -29,7 +29,7 @@ export async function LostPayments({ currency, items, payments }: LostPaymentsPr
         {lost.map(({ payment, label }) => (
           <li key={payment.id} className="flex justify-between gap-3 py-2">
             <span className="min-w-0 break-words">{label}</span>
-            <span className="tabular-nums">{formatMoney(paymentCost(payment), currency, language)}</span>
+            <span className="tabular-nums">{formatMoney(paymentCost(payment), currency)}</span>
           </li>
         ))}
       </ul>

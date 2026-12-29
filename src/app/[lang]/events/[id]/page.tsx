@@ -12,6 +12,7 @@ import { IdeasStep } from "@/components/steps/ideas-step";
 import { PlanningStep } from "@/components/steps/planning-step";
 import { StepBar } from "@/components/steps/step-bar";
 import { getLanguage, getMessages } from "@/i18n/server";
+import { loadAgreedItems } from "@/lib/agreed-items";
 import { formatDate, isUuid } from "@/lib/format";
 import { requireUser } from "@/lib/supabase/server";
 import { loadPayments } from "@/lib/payments";
@@ -34,7 +35,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, userId } = await requireUser();
   if (!isUuid(id)) notFound();
 
-  const [event, items, guests, tasks, expenses, collaborators, types, payments] = await Promise.all([
+  const [event, items, guests, tasks, expenses, collaborators, types, payments, agreed] = await Promise.all([
     supabase.from("events").select("*").eq("id", id).maybeSingle(),
     supabase.from("event_items").select("*").eq("event_id", id).order("created_at"),
     supabase.from("guests").select("*").eq("event_id", id).order("created_at"),
@@ -43,12 +44,17 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("event_collaborators").select("*").eq("event_id", id).order("created_at"),
     loadVendorTypes(supabase),
     loadPayments(supabase, id),
+    loadAgreedItems(supabase, id),
   ]);
   const error = event.error ?? items.error ?? guests.error ?? tasks.error ?? expenses.error ?? collaborators.error;
   if (error) throw new Error(error.message);
   if (!event.data) notFound();
 
   const { step, currency } = event.data;
+  const plannedItems = (items.data ?? []).map((item) => ({
+    ...item,
+    agreed: agreed.filter((entry) => entry.item_id === item.id),
+  }));
   const isOver = isPartyOver(event.data.starts_at, new Date());
   return (
     <div className="grid gap-10">
@@ -71,13 +77,15 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
       <CollaboratorList event={event.data} collaborators={collaborators.data ?? []} userId={userId} />
       <StepBar eventId={id} current={step} />
       {(isOver || step === "planning") && (
-        <DepositReminder currency={currency} items={items.data ?? []} payments={payments} isOver={isOver} />
+        <DepositReminder currency={currency} items={plannedItems} payments={payments} isOver={isOver} />
       )}
-      {step === "ideas" && <IdeasStep eventId={id} items={items.data ?? []} types={types} payments={payments} />}
+      {step === "ideas" && (
+        <IdeasStep eventId={id} currency={currency} items={plannedItems} types={types} payments={payments} />
+      )}
       {step === "deciding" && (
         <DecideStep
           event={event.data}
-          items={items.data ?? []}
+          items={plannedItems}
           types={types}
           expenses={expenses.data ?? []}
           payments={payments}
@@ -86,7 +94,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
       {step === "planning" && (
         <PlanningStep
           event={event.data}
-          items={items.data ?? []}
+          items={plannedItems}
           guests={guests.data ?? []}
           tasks={tasks.data ?? []}
           expenses={expenses.data ?? []}

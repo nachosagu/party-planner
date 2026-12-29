@@ -25,10 +25,10 @@ export default async function EventsPage() {
 }
 
 async function EventList() {
-  const [{ supabase }, language, { party }] = await Promise.all([requireUser(), getLanguage(), getMessages()]);
+  const [{ supabase, userId }, language, { party, collaborators }] = await Promise.all([requireUser(), getLanguage(), getMessages()]);
   const { data: events, error } = await supabase
     .from("events")
-    .select("id, title, starts_at, location")
+    .select("id, owner_id, title, starts_at, location")
     .order("starts_at", { ascending: false });
   if (error) throw new Error(error.message);
   if (events.length === 0) {
@@ -41,6 +41,7 @@ async function EventList() {
           <Link href={`/events/${event.id}`} className="card block h-full hover:border-accent">
             <h2 className="text-lg font-semibold break-words">{event.title}</h2>
             <p className="mt-1 text-sm text-muted">{formatDate(event.starts_at, language)}</p>
+            {event.owner_id !== userId && <p className="mt-1 text-sm font-medium">{collaborators.shared}</p>}
             {event.location && <p className="text-sm text-muted break-words">{event.location}</p>}
           </Link>
         </li>

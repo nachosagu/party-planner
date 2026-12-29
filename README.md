@@ -60,7 +60,15 @@ Ideas come only from vendors that people add. To show a paid vendor first, set `
 
 Anyone signed in can fill in a vendor's missing details and add offers. Changes to details that are already there wait for a moderator, unless the vendor's creator makes them.
 
-Moderators see a "Moderation" link in the header, where they approve new vendor types, decide on suggested changes and undo additions. To make someone a moderator, add their user ID to the `moderators` table.
+Moderators see a "Moderation" link in the header, where they approve new vendor types, decide on suggested changes and undo additions. To make someone a moderator in one environment, add their user ID to the `moderators` table.
+
+To make someone a moderator in every environment, even before they sign up, add a migration with the hash of their email. It applies when they confirm their email. For accounts that already exist, also repeat the last statement of `20261229150000_moderator_emails.sql`. To get the hash, run this in the SQL editor:
+
+```sql
+select public.hash_email('someone@example.com');
+```
+
+Keep **Confirm email** turned on in the hosted project, under **Authentication > Sign In / Providers > Email**. Without it, anyone could sign up with a listed address and become a moderator.
 
 ## Run the tests
 
@@ -100,6 +108,7 @@ Email links work without Google, but Supabase's built-in email service is only m
 
 ## How access works
 
-- Row-level security limits each account to its own parties.
+- Row-level security limits each account to its own parties and the ones it collaborates on.
+- Collaborators join from the `/join/…` link, after signing in. They can edit everything except deleting the party or removing people. Removing someone replaces the link.
 - Guests have no account. The `get_invitation` and `submit_rsvp` database functions check the token in their link. Anyone with a link can use it.
 - The schema is in `supabase/migrations`. Update `src/lib/database.types.ts` when it changes.

@@ -29,8 +29,15 @@ export type EventRow = {
   currency: string;
   budget: number;
   rsvp_token: string;
+  collaborator_token: string;
   step: PartyStep;
   place_price: number | null;
+  created_at: string;
+};
+export type CollaboratorRow = {
+  event_id: string;
+  user_id: string;
+  name: string;
   created_at: string;
 };
 export type GuestRow = {
@@ -149,6 +156,9 @@ export type Invitation = Pick<EventRow, "title" | "description" | "location" | "
   guest: Pick<GuestRow, "name" | "status" | "party_size" | "note"> | null;
 };
 
+/** What a visitor sees before joining a party as a collaborator. */
+export type Collaboration = Pick<EventRow, "title" | "starts_at">;
+
 type Table<Row, Required extends keyof Row> = {
   Row: Row;
   Insert: Partial<Row> & Pick<Row, Required>;
@@ -160,6 +170,7 @@ export type Database = {
   public: {
     Tables: {
       events: Table<EventRow, "title" | "starts_at">;
+      event_collaborators: Table<CollaboratorRow, "event_id" | "user_id" | "name">;
       guests: Table<GuestRow, "event_id" | "name">;
       contacts: Table<ContactRow, "name">;
       contact_groups: Table<ContactGroupRow, "name">;
@@ -171,6 +182,7 @@ export type Database = {
       vendor_type_proposals: Table<VendorTypeProposalRow, "name">;
       vendor_changes: Table<{ id: string }, "id">;
       moderators: Table<{ user_id: string; created_at: string }, "user_id">;
+      moderator_emails: Table<{ email_hash: string; label: string; created_at: string }, "email_hash" | "label">;
       tasks: Table<TaskRow, "event_id" | "title">;
       expenses: Table<ExpenseRow, "event_id" | "label">;
     };
@@ -187,6 +199,9 @@ export type Database = {
         };
         Returns: string;
       };
+      get_collaboration: { Args: { p_token: string }; Returns: Collaboration | null };
+      join_event: { Args: { p_token: string; p_name: string }; Returns: string };
+      remove_collaborator: { Args: { p_event_id: string; p_user_id: string }; Returns: undefined };
       save_contact_group: {
         Args: {
           p_id: string | null;

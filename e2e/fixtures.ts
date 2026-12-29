@@ -25,6 +25,8 @@ interface Fixtures {
   readonly promote: (vendorId: string, until: string) => Promise<void>;
   /** Lets a user review types, which is only done in the database. */
   readonly makeModerator: (user: TestUser) => Promise<void>;
+  /** Adds this many throwaway collaborators to a party. */
+  readonly fillCollaborators: (eventId: string, count: number) => Promise<void>;
   /** A type name nobody else uses. Whatever it became is deleted after the test. */
   readonly newTypeName: (prefix?: string) => string;
   /** Opens a browser window signed in as another user. */
@@ -84,6 +86,21 @@ export const test = base.extend<Fixtures, { local: LocalSupabase }>({
       const { error } = await admin.from("moderators").insert({ user_id: data.user?.id ?? "" });
       if (error) throw new Error(`Could not make ${email} a moderator: ${error.message}`);
     });
+  },
+  fillCollaborators: async ({ local }, provide) => {
+    const admin = createClient<Database>(local.API_URL, local.SECRET_KEY, { auth: { persistSession: false } });
+    const ids: string[] = [];
+    await provide(async (eventId, count) => {
+      for (let i = 0; i < count; i++) {
+        const { data, error } = await admin.auth.admin.createUser({ email: `e2e-${crypto.randomUUID()}@example.com` });
+        if (error) throw error;
+        ids.push(data.user.id);
+      }
+      const people = ids.map((id, i) => ({ event_id: eventId, user_id: id, name: `Person ${i}` }));
+      const { error } = await admin.from("event_collaborators").insert(people);
+      if (error) throw error;
+    });
+    for (const id of ids) await admin.auth.admin.deleteUser(id);
   },
   newTypeName: async ({ local }, provide) => {
     const admin = createClient(local.API_URL, local.SECRET_KEY, { auth: { persistSession: false } });

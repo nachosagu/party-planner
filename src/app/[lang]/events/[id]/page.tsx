@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { deleteEvent, updateEvent } from "@/app/events/actions";
+import { CollaboratorList } from "@/components/collaborators/collaborator-list";
 import { DeleteEvent } from "@/components/delete-event";
 import { EventForm } from "@/components/event-form";
 import { MapLink } from "@/components/map-link";
@@ -27,18 +28,19 @@ export default async function EventPage({ params }: PageProps<"/[lang]/events/[i
 
 async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, language, { party }] = await Promise.all([params, getLanguage(), getMessages()]);
-  const { supabase } = await requireUser();
+  const { supabase, userId } = await requireUser();
   if (!isUuid(id)) notFound();
 
-  const [event, items, guests, tasks, expenses, types] = await Promise.all([
+  const [event, items, guests, tasks, expenses, collaborators, types] = await Promise.all([
     supabase.from("events").select("*").eq("id", id).maybeSingle(),
     supabase.from("event_items").select("*").eq("event_id", id).order("created_at"),
     supabase.from("guests").select("*").eq("event_id", id).order("created_at"),
     supabase.from("tasks").select("*").eq("event_id", id).order("created_at"),
     supabase.from("expenses").select("*").eq("event_id", id).order("created_at"),
+    supabase.from("event_collaborators").select("*").eq("event_id", id).order("created_at"),
     loadVendorTypes(supabase),
   ]);
-  const error = event.error ?? items.error ?? guests.error ?? tasks.error ?? expenses.error;
+  const error = event.error ?? items.error ?? guests.error ?? tasks.error ?? expenses.error ?? collaborators.error;
   if (error) throw new Error(error.message);
   if (!event.data) notFound();
 
@@ -57,10 +59,11 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
           <summary className="min-h-11 cursor-pointer py-3 text-sm underline">{party.form.edit}</summary>
           <div className="card mt-3 grid max-w-xl gap-6">
             <EventForm action={updateEvent.bind(null, id)} event={event.data} />
-            <DeleteEvent action={deleteEvent.bind(null, id)} />
+            {event.data.owner_id === userId && <DeleteEvent action={deleteEvent.bind(null, id)} />}
           </div>
         </details>
       </header>
+      <CollaboratorList event={event.data} collaborators={collaborators.data ?? []} userId={userId} />
       <StepBar eventId={id} current={step} />
       {step === "ideas" && <IdeasStep eventId={id} items={items.data ?? []} types={types} />}
       {step === "deciding" && (

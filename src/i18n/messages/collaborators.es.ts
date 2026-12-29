@@ -1,0 +1,22 @@
+export const collaboratorsEs = {
+  title: "Organizamos",
+  hint: "Quien se una con el enlace podrá editar la fiesta, sus listas y el presupuesto.",
+  owner: "Creador de la fiesta",
+  you: "(tú)",
+  shared: "Compartida contigo",
+  whatsapp: "Invitar por WhatsApp",
+  copy: "Copiar enlace",
+  message: (title: string, link: string) => `¿Me ayudas a organizar «${title}»? Únete aquí: ${link}`,
+  confirmRemove: (name: string) => `¿Quitar a ${name}? Perderá el acceso, y el enlace para unirse cambiará.`,
+  leave: "Dejar la fiesta",
+  confirmLeave: "¿Dejar de organizar esta fiesta? Perderás el acceso.",
+  join: {
+    pageTitle: "Ayuda a organizar una fiesta",
+    intro: "Te invitan a organizar",
+    signIn: "Inicia sesión para unirte",
+    yourName: "Tu nombre",
+    nameHint: "Lo verán las demás personas que organizan la fiesta.",
+    submit: "Unirme a la fiesta",
+    failed: "No has podido unirte. Puede que el enlace haya cambiado o que la fiesta ya tenga 20 colaboradores.",
+  },
+};

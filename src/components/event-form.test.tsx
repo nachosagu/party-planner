@@ -18,6 +18,7 @@ const party: EventRow = {
   currency: "EUR",
   budget: 0,
   rsvp_token: "33333333-3333-4333-8333-333333333333",
+  collaborator_token: "44444444-4444-4444-8444-444444444444",
   created_at: "2026-12-01T10:00:00Z",
   step: "ideas",
   place_price: null,

@@ -33,7 +33,7 @@ export async function VendorItem({ item, event, payments, knownLabels }: VendorI
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium break-words">{name}</p>
-          {vendor_name && <p className="text-sm text-muted break-words">{vendor_name}</p>}
+          {vendor_name && vendor_name !== name && <p className="text-sm text-muted break-words">{vendor_name}</p>}
         </div>
         <form action={setVendorStatus.bind(null, id)}>
           <AutoSelect

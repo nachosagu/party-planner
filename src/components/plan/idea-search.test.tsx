@@ -2,9 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Activity, type ComponentProps, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addFromCategory } from "@/app/events/actions";
 import { LanguageProvider } from "@/i18n/client";
 import type { Pricing } from "@/utils/pricing";
 import { IdeaSearch } from "./idea-search";
+
+vi.mock("@/app/events/actions", () => ({ addFromCategory: vi.fn() }));
 
 const LUIGI = "11111111-1111-4111-8111-111111111111";
 const MARIO = "22222222-2222-4222-8222-222222222222";
@@ -32,7 +35,7 @@ const otherPizza = { ...offer(MARIO, "Mario’s", FOOD, "Pizza"), source: "store
 const karaoke = { ...offer(STAR, "Star Sound", FUN, "Karaoke"), promotedUntil: "2999-01-01T00:00:00Z" };
 
 const PHOTOS = "99999999-9999-4999-8999-999999999999";
-/** Approved types, the most used first. Only the basic ones are offered for something of your own. */
+/** Approved types, the most used first. */
 const VENDOR_TYPES = [
   { id: PHOTOS, name: { es: "Fotógrafo", en: "Photographer" }, isBasic: false, vendors: 9 },
   { id: FOOD, name: { es: "Comida", en: "Food" }, isBasic: true, vendors: 5 },
@@ -56,7 +59,12 @@ type Props = ComponentProps<typeof IdeaSearch>;
 const noSave = async (): Promise<void> => {};
 
 function ideaSearch(props: Partial<Props> = {}): ReactElement {
-  return <IdeaSearch items={[]} party={{ currency: "EUR", expected_guests: null }} hasPlace={false} addItem={noSave} setPlace={noSave} {...props} />;
+  return (
+    <IdeaSearch
+      eventId="party" items={[]} pending={[]} party={{ currency: "EUR", expected_guests: null }} hasPlace={false}
+      addItem={noSave} setPlace={noSave} {...props}
+    />
+  );
 }
 
 function renderWithQueries(ui: ReactElement): ReturnType<typeof render> {
@@ -152,14 +160,20 @@ describe("IdeaSearch", () => {
     expect(screen.getByRole("button", { name: "Photographer" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("offers only the basic types for something of your own", async () => {
-    renderWithQueries(ideaSearch());
+  it("offers the basic types first and then what people created for something of your own", async () => {
+    renderWithQueries(ideaSearch({ pending: ["Magician"] }));
     await screen.findByRole("button", { name: "Photographer" });
 
     search("Tortilla");
 
-    expect(button("Add “Tortilla” to Food")).toBeTruthy();
-    expect(button("Add “Tortilla” to Photographer")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /“Tortilla” to / }).map((control) => control.textContent)).toEqual([
+      "Add “Tortilla” to Food",
+      "Add “Tortilla” to Snacks",
+      "Add “Tortilla” to Entertainment",
+      "Add “Tortilla” to Magician",
+      "Add “Tortilla” to Photographer",
+      "Add “Tortilla” to another category…",
+    ]);
   });
 
   it("adds a vendor's offer and announces it", async () => {
@@ -227,6 +241,22 @@ describe("IdeaSearch", () => {
 
     await waitFor(() => expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe(""));
     expect(addItem).toHaveBeenCalledWith(FOOD, "Pizza", null);
+  });
+
+  it("adds something of your own to a new category, then clears the search", async () => {
+    vi.mocked(addFromCategory).mockResolvedValue("added");
+    renderWithQueries(ideaSearch());
+    await screen.findByRole("button", { name: "Photographer" });
+    search("Card tricks");
+    fireEvent.click(screen.getByRole("button", { name: "Add “Card tricks” to another category…" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "Magician" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Propose “Magician”" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to category" }));
+
+    expect(await screen.findByText("Added Card tricks")).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+    expect(screen.queryByRole("combobox", { name: "Category" })).toBeNull();
   });
 
   it("does not add your own item twice", () => {

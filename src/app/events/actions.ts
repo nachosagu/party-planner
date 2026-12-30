@@ -119,10 +119,29 @@ export async function addEventItem(
     .from("event_items")
     .upsert(
       { ...source, event_id: eventId, name },
-      { onConflict: "event_id,type_id,name,vendor_id", ignoreDuplicates: true },
+      { onConflict: "event_id,type_id,proposal_id,name,vendor_id", ignoreDuplicates: true },
     );
   check(error);
   refresh();
+}
+
+/** `repeated` means that the category already has that idea. */
+export type AddFromCategoryResult = "added" | "repeated";
+
+/** Adds something without a vendor, under an approved type or one that a moderator will review. */
+export async function addFromCategory(eventId: string, form: FormData): Promise<AddFromCategoryResult> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("add_item_from_category", {
+    p_event_id: eventId,
+    p_name: text(form, "name"),
+    p_contact: "",
+    p_type_id: text(form, "type_id") || null,
+    p_proposed_type: text(form, "proposed_type") || null,
+  });
+  check(error);
+  if (!data) return "repeated";
+  refresh();
+  return "added";
 }
 
 export async function setItemPrice(id: string, form: FormData): Promise<void> {

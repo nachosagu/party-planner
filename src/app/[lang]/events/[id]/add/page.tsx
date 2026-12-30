@@ -6,6 +6,7 @@ import { addEventItem, setEventPlace } from "@/app/events/actions";
 import { IdeaSearch } from "@/components/plan/idea-search";
 import { getMessages } from "@/i18n/server";
 import { isUuid } from "@/lib/format";
+import { loadItemProposals } from "@/lib/item-proposals";
 import { requireUser } from "@/lib/supabase/server";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getMessages()).party.ideas.pageTitle });
@@ -24,9 +25,10 @@ async function AddIdeas({ params }: { readonly params: Promise<{ id: string }> }
   const { supabase } = await requireUser();
   if (!isUuid(id)) notFound();
 
-  const [event, items] = await Promise.all([
+  const [event, items, proposals] = await Promise.all([
     supabase.from("events").select("title, location, currency, expected_guests").eq("id", id).maybeSingle(),
     supabase.from("event_items").select("type_id, name, vendor_id").eq("event_id", id),
+    loadItemProposals(supabase),
   ]);
   const error = event.error ?? items.error;
   if (error) throw new Error(error.message);
@@ -46,7 +48,9 @@ async function AddIdeas({ params }: { readonly params: Promise<{ id: string }> }
       {location && <p className="mt-1 text-muted break-words">{location}</p>}
       <p className="mt-1 mb-6 text-muted">{party.ideas.intro}</p>
       <IdeaSearch
+        eventId={id}
         items={planned}
+        pending={proposals.map(({ name }) => name)}
         party={event.data}
         hasPlace={location !== ""}
         addItem={addEventItem.bind(null, id)}

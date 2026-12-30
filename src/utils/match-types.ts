@@ -15,3 +15,24 @@ export function matchTypes(types: ReadonlyArray<VendorType>, text: string): Type
     proposal: typed === "" || isExact ? null : typed,
   };
 }
+
+export interface CustomTypeMatches extends TypeMatches {
+  /** Names that wait for a moderator. */
+  readonly pending: ReadonlyArray<string>;
+}
+
+/** Like `matchTypes`, but only what people created. A basic type is still found by its exact name. */
+export function matchCustomTypes(
+  types: ReadonlyArray<VendorType>,
+  pending: ReadonlyArray<string>,
+  text: string,
+): CustomTypeMatches {
+  const matches = matchTypes(types, text);
+  const typed = plain(text.trim().replace(/\s+/g, " "));
+  const isTyped = (name: string): boolean => plain(name) === typed;
+  return {
+    types: matches.types.filter(({ name, isBasic }) => !isBasic || isTyped(name.es) || isTyped(name.en)),
+    pending: pending.filter((name) => matchesSearch(text.trim(), [name])),
+    proposal: pending.some(isTyped) ? null : matches.proposal,
+  };
+}

@@ -46,6 +46,22 @@ export const partyEs = {
     addOwn: (item: string, type: string) => `Añadir «${item}» a ${type}`,
     searchPlaces: (text: string) => `Buscar lugares para «${text}»`,
   },
+  category: {
+    other: (item: string) => `Añadir «${item}» a otra categoría…`,
+    type: {
+      label: "Categoría",
+      hint: "Elige una o escribe otra",
+      list: "Categorías",
+      willReview: (name: string) => `Un moderador revisará «${name}». Ya puedes usarla en tus fiestas.`,
+      required: "Elige una categoría de la lista o propón la tuya.",
+      loading: "Cargando categorías…",
+      failed: "No hemos podido cargar las categorías.",
+    },
+    submit: "Añadir a la categoría",
+    waiting: (name: string) => `${name} · pendiente de aprobar`,
+    repeated: "Esa idea ya está en esta categoría.",
+    notSaved: "No se ha guardado la idea. Inténtalo de nuevo.",
+  },
   steps: { label: "Pasos", ideas: "Ideas", deciding: "Decidir", planning: "Organizar" },
   plan: {
     title: "Tu plan",

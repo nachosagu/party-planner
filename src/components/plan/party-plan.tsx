@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactElement } from "react";
 import type { Messages } from "@/i18n/messages";
 import { getLanguage, getMessages } from "@/i18n/server";
-import type { PlannedItem } from "@/lib/database.types";
+import type { ItemProposal, PlannedItem } from "@/lib/database.types";
 import type { VendorType } from "@/lib/vendor-types";
 import { groupByType } from "@/utils/group-by-type";
 import { itemLabel } from "@/utils/item-label";
@@ -14,12 +14,14 @@ interface PartyPlanProps {
   readonly currency: string;
   readonly items: ReadonlyArray<PlannedItem>;
   readonly types: ReadonlyArray<VendorType>;
+  /** Categories waiting for a moderator in any of the user's parties. */
+  readonly proposals: ReadonlyArray<ItemProposal>;
   /** Ideas with payments, which can be cancelled but not removed. */
   readonly paidItemIds: ReadonlySet<string>;
 }
 
 export async function PartyPlan(props: PartyPlanProps): Promise<ReactElement> {
-  const { eventId, currency, items, types, paidItemIds } = props;
+  const { eventId, currency, items, types, proposals, paidItemIds } = props;
   const [language, t] = await Promise.all([getLanguage(), getMessages()]);
   const { plan } = t.party;
   const addIdeas = (
@@ -40,10 +42,13 @@ export async function PartyPlan(props: PartyPlanProps): Promise<ReactElement> {
       ) : (
         <>
           <div className="card mt-3 mb-4 grid gap-4">
-            {groupByType(items, types).map((group) => (
+            {groupByType(items, types, proposals).map((group) => (
               <PlanGroup
-                key={group.type?.id ?? "untyped"}
-                label={group.type?.name[language] ?? t.vendors.type.untyped}
+                key={group.type?.id ?? group.proposal?.id ?? "untyped"}
+                label={
+                  group.type?.name[language] ??
+                  (group.proposal ? t.party.category.waiting(group.proposal.name) : t.vendors.type.untyped)
+                }
                 items={group.items}
                 currency={currency}
                 paidItemIds={paidItemIds}

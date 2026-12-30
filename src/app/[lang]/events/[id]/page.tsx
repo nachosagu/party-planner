@@ -14,6 +14,7 @@ import { StepBar } from "@/components/steps/step-bar";
 import { getLanguage, getMessages } from "@/i18n/server";
 import { loadAgreedItems } from "@/lib/agreed-items";
 import { formatDate, isUuid } from "@/lib/format";
+import { loadItemProposals } from "@/lib/item-proposals";
 import { requireUser } from "@/lib/supabase/server";
 import { loadPayments } from "@/lib/payments";
 import { loadVendorTypes } from "@/lib/vendor-types";
@@ -35,7 +36,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, userId } = await requireUser();
   if (!isUuid(id)) notFound();
 
-  const [event, items, guests, tasks, expenses, collaborators, types, payments, agreed] = await Promise.all([
+  const [event, items, guests, tasks, expenses, collaborators, types, payments, agreed, proposals] = await Promise.all([
     supabase.from("events").select("*").eq("id", id).maybeSingle(),
     supabase.from("event_items").select("*").eq("event_id", id).order("created_at"),
     supabase.from("guests").select("*").eq("event_id", id).order("created_at"),
@@ -45,6 +46,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
     loadVendorTypes(supabase),
     loadPayments(supabase, id),
     loadAgreedItems(supabase, id),
+    loadItemProposals(supabase),
   ]);
   const error = event.error ?? items.error ?? guests.error ?? tasks.error ?? expenses.error ?? collaborators.error;
   if (error) throw new Error(error.message);
@@ -80,7 +82,14 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
         <DepositReminder currency={currency} items={plannedItems} payments={payments} isOver={isOver} />
       )}
       {step === "ideas" && (
-        <IdeasStep eventId={id} currency={currency} items={plannedItems} types={types} payments={payments} />
+        <IdeasStep
+          eventId={id}
+          currency={currency}
+          items={plannedItems}
+          types={types}
+          proposals={proposals}
+          payments={payments}
+        />
       )}
       {step === "deciding" && (
         <DecideStep

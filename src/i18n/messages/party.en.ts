@@ -46,6 +46,22 @@ export const partyEn: typeof partyEs = {
     addOwn: (item, type) => `Add “${item}” to ${type}`,
     searchPlaces: (text) => `Search places for “${text}”`,
   },
+  category: {
+    other: (item) => `Add “${item}” to another category…`,
+    type: {
+      label: "Category",
+      hint: "Choose one or type a new one",
+      list: "Categories",
+      willReview: (name) => `A moderator will review “${name}”. You can already use it in your parties.`,
+      required: "Choose a category from the list, or propose yours.",
+      loading: "Loading categories…",
+      failed: "We couldn’t load the categories.",
+    },
+    submit: "Add to category",
+    waiting: (name) => `${name} · waiting for approval`,
+    repeated: "That idea is already in this category.",
+    notSaved: "The idea wasn’t saved. Try again.",
+  },
   steps: { label: "Steps", ideas: "Ideas", deciding: "Decide", planning: "Plan" },
   plan: {
     title: "Your plan",

@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { setEventStep } from "@/app/events/actions";
 import { getMessages } from "@/i18n/server";
-import type { PlannedItem } from "@/lib/database.types";
+import type { ItemProposal, PlannedItem } from "@/lib/database.types";
 import type { VendorType } from "@/lib/vendor-types";
 import type { Payment } from "@/utils/payments";
 import { PartyPlan } from "../plan/party-plan";
@@ -12,11 +12,12 @@ interface IdeasStepProps {
   readonly currency: string;
   readonly items: ReadonlyArray<PlannedItem>;
   readonly types: ReadonlyArray<VendorType>;
+  readonly proposals: ReadonlyArray<ItemProposal>;
   readonly payments: ReadonlyArray<Payment>;
 }
 
 export async function IdeasStep(props: IdeasStepProps): Promise<ReactElement> {
-  const { eventId, currency, items, types, payments } = props;
+  const { eventId, currency, items, types, proposals, payments } = props;
   const { plan } = (await getMessages()).party;
   return (
     <>
@@ -25,6 +26,7 @@ export async function IdeasStep(props: IdeasStepProps): Promise<ReactElement> {
         currency={currency}
         items={items}
         types={types}
+        proposals={proposals}
         paidItemIds={new Set(payments.map((payment) => payment.item_id))}
       />
       {items.length > 0 && (

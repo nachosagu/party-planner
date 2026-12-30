@@ -8,11 +8,15 @@ import type { VendorIdea } from "@/lib/vendors";
 import type { PartySize } from "@/utils/pricing";
 import { PlaceInput } from "../place-input";
 import { SubmitButton } from "../submit-button";
+import { OwnIdeaButtons } from "./own-idea-buttons";
 import { VendorResults } from "./vendor-results";
 
 interface IdeaSearchProps {
+  readonly eventId: string;
   /** What is already in the plan. */
   readonly items: ReadonlyArray<PlanItem>;
+  /** Names of the user's categories that wait for a moderator. */
+  readonly pending: ReadonlyArray<string>;
   /** To show what each idea comes to. */
   readonly party: PartySize;
   readonly hasPlace: boolean;
@@ -26,7 +30,8 @@ type Filter = "all" | "place" | (string & {});
 
 const MAX_TYPE_FILTERS = 6;
 
-export function IdeaSearch({ items, party, hasPlace, addItem, setPlace }: IdeaSearchProps): ReactElement {
+export function IdeaSearch(props: IdeaSearchProps): ReactElement {
+  const { eventId, items, pending, party, hasPlace, addItem, setPlace } = props;
   const language = useLanguage();
   const { ideas: t, itemFrom } = useMessages().party;
   const { data: types = [] } = useVendorTypes();
@@ -56,14 +61,15 @@ export function IdeaSearch({ items, party, hasPlace, addItem, setPlace }: IdeaSe
     setAdded(itemFrom(name, vendorName));
   }
 
-  async function addTyped(typeId: string): Promise<void> {
-    await addItem(typeId, typed, null);
-    setAdded(typed);
+  function finishTyped(name: string): void {
+    setAdded(name);
     setSearch("");
   }
 
-  // Something of your own gets the type being looked at, or one of the basic ones.
-  const ownTypes = types.filter(({ id, isBasic }) => (filter === "all" ? isBasic : filter === id));
+  async function addTyped(typeId: string): Promise<void> {
+    await addItem(typeId, typed, null);
+    finishTyped(typed);
+  }
 
   const filters: ReadonlyArray<{ readonly id: Filter; readonly label: string }> = [
     { id: "all", label: t.all },
@@ -111,14 +117,17 @@ export function IdeaSearch({ items, party, hasPlace, addItem, setPlace }: IdeaSe
           {isTypedPlanned && <p className="text-sm text-muted">{t.alreadyPlanned}</p>}
           {typed && (
             <div className="flex flex-wrap gap-2">
-              {!isTypedPlanned &&
-                ownTypes.map(({ id, name }) => (
-                  <form key={id} className="max-w-full" action={() => addTyped(id)}>
-                    <SubmitButton className="btn-secondary max-w-full py-2">
-                      <span className="min-w-0 break-words">{t.addOwn(typed, name[language])}</span>
-                    </SubmitButton>
-                  </form>
-                ))}
+              {!isTypedPlanned && (
+                <OwnIdeaButtons
+                  eventId={eventId}
+                  name={typed}
+                  types={types}
+                  pending={pending}
+                  onlyTypeId={filter === "all" ? null : filter}
+                  addToType={addTyped}
+                  onAdded={finishTyped}
+                />
+              )}
               {!hasPlace && filter === "all" && (
                 <button type="button" className="btn-secondary max-w-full py-2" onClick={() => setFilter("place")}>
                   <span className="min-w-0 break-words">{t.searchPlaces(typed)}</span>

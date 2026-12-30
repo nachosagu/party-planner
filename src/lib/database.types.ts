@@ -85,6 +85,9 @@ export type EventItemRow = {
   event_id: string;
   /** Null until a moderator approves the vendor's proposed type. */
   type_id: string | null;
+  /** The category it was added under, when that was new. It stays after a moderator decides. */
+  proposal_id: string | null;
+  proposed_by: string | null;
   name: string;
   /** Typed by the planners. It wins over the vendor's pricing. */
   price: number | null;
@@ -99,6 +102,8 @@ export type EventItemRow = {
   vendor_status: VendorStatus;
   created_at: string;
 };
+/** A category that waits for a moderator. */
+export type ItemProposal = { readonly id: string; readonly name: string };
 /** Something planned for an idea, or agreed on with its vendor, in the party's currency. */
 export type AgreedItemRow = {
   id: string;
@@ -267,6 +272,17 @@ export type Database = {
         Returns: undefined;
       };
       cancel_item: { Args: { p_item_id: string }; Returns: undefined };
+      add_item_from_category: {
+        Args: {
+          p_event_id: string;
+          p_name: string;
+          p_contact: string;
+          p_type_id: string | null;
+          p_proposed_type: string | null;
+        };
+        Returns: boolean;
+      };
+      my_item_proposals: { Args: Record<never, never>; Returns: ItemProposal[] };
       is_my_vendor: { Args: { p_vendor_id: string }; Returns: boolean };
       create_vendor: {
         Args: {

@@ -3,11 +3,13 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { useVendorTypes } from "@/hooks/use-vendor-types";
 import { useLanguage, useMessages } from "@/i18n/client";
-import { matchTypes } from "@/utils/match-types";
+import { matchCustomTypes, matchTypes } from "@/utils/match-types";
 
 interface TypeInputProps {
   /** True after trying to save without a choice. */
   readonly showError: boolean;
+  /** Offers only what people created, with the names that wait for a moderator, and calls it a category. */
+  readonly custom?: { readonly pending: ReadonlyArray<string> };
 }
 
 /** What the vendor is: an approved type, or a new name that a moderator will review. */
@@ -15,22 +17,28 @@ type Choice = { readonly kind: "type"; readonly id: string } | { readonly kind: 
 type Option = Choice & { readonly key: string; readonly label: string; readonly value: string };
 
 /** Submits `type_id` or `proposed_type`. Both are empty while the text is neither chosen nor proposed. */
-export function TypeInput({ showError }: TypeInputProps): ReactElement {
+export function TypeInput({ showError, custom }: TypeInputProps): ReactElement {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const language = useLanguage();
-  const { search, type: t } = useMessages().vendors;
+  const { party, vendors } = useMessages();
+  const t = custom ? { ...vendors.type, ...party.category.type } : vendors.type;
   const { data, isError, refetch } = useVendorTypes();
   const [text, setText] = useState("");
   const [choice, setChoice] = useState<Choice | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
-  const matches = matchTypes(data ?? [], text);
+  const matches = custom
+    ? matchCustomTypes(data ?? [], custom.pending, text)
+    : { ...matchTypes(data ?? [], text), pending: [] };
   const options: ReadonlyArray<Option> = data
     ? [
         ...matches.types.map(({ id: typeId, name }): Option => {
           return { kind: "type", id: typeId, key: typeId, label: name[language], value: name[language] };
+        }),
+        ...matches.pending.map((name): Option => {
+          return { kind: "proposal", name, key: `pending-${name}`, label: name, value: name };
         }),
         ...(matches.proposal === null
           ? []
@@ -147,7 +155,7 @@ export function TypeInput({ showError }: TypeInputProps): ReactElement {
                 input.current?.focus();
               }}
             >
-              {search.retry}
+              {vendors.search.retry}
             </button>
           </div>
         )}

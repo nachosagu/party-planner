@@ -37,10 +37,10 @@ const karaoke = { ...offer(STAR, "Star Sound", FUN, "Karaoke"), promotedUntil: "
 const PHOTOS = "99999999-9999-4999-8999-999999999999";
 /** Approved types, the most used first. */
 const VENDOR_TYPES = [
-  { id: PHOTOS, name: { es: "Fotógrafo", en: "Photographer" }, isBasic: false, vendors: 9 },
-  { id: FOOD, name: { es: "Comida", en: "Food" }, isBasic: true, vendors: 5 },
-  { id: SNACKS, name: { es: "Aperitivos", en: "Snacks" }, isBasic: true, vendors: 2 },
-  { id: FUN, name: { es: "Entretenimiento", en: "Entertainment" }, isBasic: true, vendors: 1 },
+  { id: PHOTOS, name: { es: "Fotógrafo", en: "Photographer" }, isBasic: false, isPlace: false, vendors: 9 },
+  { id: FOOD, name: { es: "Comida", en: "Food" }, isBasic: true, isPlace: false, vendors: 5 },
+  { id: SNACKS, name: { es: "Aperitivos", en: "Snacks" }, isBasic: true, isPlace: false, vendors: 2 },
+  { id: FUN, name: { es: "Entretenimiento", en: "Entertainment" }, isBasic: true, isPlace: false, vendors: 1 },
 ];
 
 const fetchVendors = vi.fn<typeof fetch>();

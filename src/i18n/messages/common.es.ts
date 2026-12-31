@@ -2,6 +2,7 @@ export const commonEs = {
   language: "Idioma",
   loading: "Cargando…",
   cancel: "Cancelar",
+  done: "Listo",
   remove: "Quitar",
   removeNamed: (name: string) => `Quitar ${name}`,
   edit: "Editar",

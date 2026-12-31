@@ -59,7 +59,7 @@ test("adds a typed idea to a new category, and then to the same one with one tap
   await expectFitsSmallScreens(page, page.getByRole("main"));
   await page.getByRole("button", { name: `Add “Rabbit show” to ${category}` }).click();
   await openPlan(page, 2);
-  await expect(plan.getByRole("heading", { name: `${category} · waiting for approval` })).toHaveCount(1);
+  await expect(plan.getByText(`${category} · waiting for approval`)).toHaveCount(2);
   await expect(plan.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Add from custom category" })).toHaveCount(0);
 
@@ -80,8 +80,7 @@ test("adds a typed idea to a new category, and then to the same one with one tap
   await page.goto(`${firstParty}/add`);
   await addToCategory(page, "Juggler", category, `${category} EN`);
   await openPlan(page, 3);
-  await expect(plan.getByRole("heading", { name: `${category} EN`, exact: true })).toBeVisible();
-  await expect(plan.getByRole("heading", { name: category })).toHaveCount(1);
+  await expect(plan.getByText(`${category} EN`, { exact: true })).toHaveCount(3);
   await expect(plan.getByRole("listitem")).toHaveCount(3);
 });
 
@@ -103,14 +102,14 @@ test("keeps the idea as untyped when its category is rejected", async ({
   await page.goto(`${await createParty(user)}/add`);
   await addToCategory(page, "Card tricks", category, `Propose “${category}”`);
   await openPlan(page, 1);
-  await expect(planOf(page).getByRole("heading", { name: `${category} · waiting for approval` })).toBeVisible();
+  await expect(planOf(page).getByText(`${category} · waiting for approval`)).toBeVisible();
 
   const moderation = await openModeration(createUser, makeModerator, openAs);
   await proposalIn(moderation, category).getByRole("button", { name: "Reject" }).click();
   await expect(proposalIn(moderation, category)).toHaveCount(0);
   await page.reload();
 
-  await expect(planOf(page).getByRole("heading", { name: "Untyped" })).toBeVisible();
+  await expect(planOf(page).getByText("Untyped")).toBeVisible();
   await expect(planOf(page)).toContainText("Card tricks");
   await expect(planOf(page)).not.toContainText(category);
 });

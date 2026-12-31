@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, type ReactElement } from "react";
+import { useSetPlace } from "@/hooks/use-set-place";
 import { useVendorTypes } from "@/hooks/use-vendor-types";
 import { useLanguage, useMessages } from "@/i18n/client";
 import type { PlanItem } from "@/lib/vendor-types";
 import type { VendorIdea } from "@/lib/vendors";
+import { labelWithVendor } from "@/utils/item-label";
 import type { PartySize } from "@/utils/pricing";
 import { PlaceInput } from "../place-input";
 import { SubmitButton } from "../submit-button";
@@ -33,8 +35,10 @@ const MAX_TYPE_FILTERS = 6;
 export function IdeaSearch(props: IdeaSearchProps): ReactElement {
   const { eventId, items, pending, party, hasPlace, addItem, setPlace } = props;
   const language = useLanguage();
-  const { ideas: t, itemFrom } = useMessages().party;
+  const texts = useMessages().party;
+  const t = texts.ideas;
   const { data: types = [] } = useVendorTypes();
+  const { mutateAsync: savePlace } = useSetPlace(setPlace);
   const [search, setSearch] = useState("");
   const [chosenFilter, setFilter] = useState<Filter>("all");
   const [added, setAdded] = useState("");
@@ -58,7 +62,7 @@ export function IdeaSearch(props: IdeaSearchProps): ReactElement {
 
   async function addOffer({ typeId, name, vendorId, vendorName }: VendorIdea): Promise<void> {
     await addItem(typeId, name, vendorId);
-    setAdded(itemFrom(name, vendorName));
+    setAdded(labelWithVendor(name, vendorName, texts));
   }
 
   function finishTyped(name: string): void {
@@ -73,7 +77,8 @@ export function IdeaSearch(props: IdeaSearchProps): ReactElement {
 
   const filters: ReadonlyArray<{ readonly id: Filter; readonly label: string }> = [
     { id: "all", label: t.all },
-    ...types.slice(0, MAX_TYPE_FILTERS).map(({ id, name }) => ({ id, label: name[language] })),
+    // Places have their own search, which finds every venue and not only the ones already here.
+    ...types.filter(({ isPlace }) => !isPlace).slice(0, MAX_TYPE_FILTERS).map(({ id, name }) => ({ id, label: name[language] })),
     ...(hasPlace ? [] : [{ id: "place", label: t.places } as const]),
   ];
 
@@ -93,7 +98,7 @@ export function IdeaSearch(props: IdeaSearchProps): ReactElement {
         ))}
       </div>
       {filter === "place" ? (
-        <form action={setPlace} className="grid gap-3">
+        <form action={(form) => savePlace(form)} className="grid gap-3">
           <PlaceInput defaultValue={typed} searchOnOpen />
           <SubmitButton className="btn justify-self-start">{t.setPlace}</SubmitButton>
         </form>

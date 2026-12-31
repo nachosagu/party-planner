@@ -37,6 +37,8 @@ Stop `npm run dev` first, because only one of them can run at a time. They share
 
 The **Place** field suggests venues and addresses from Google. Without a key it still accepts typed text.
 
+A venue chosen there also becomes a vendor of the type **Place**, shared by everyone who picks it, and an idea of the party, where people add what it charges. An address or typed text is only saved as the party's place. `set_event_place` does all of this in the database. It matches vendors by Google's place ID, and otherwise by name and city.
+
 1. In a Google Cloud project with billing turned on, enable **Places API (New)**.
 2. Create an API key and restrict it to **Places API (New)**. The key is only used on the server, so don't add a website restriction.
 3. Set `GOOGLE_PLACES_API_KEY` in `.env.local`, and in your hosting provider when you deploy. Never give it a `NEXT_PUBLIC_` prefix.

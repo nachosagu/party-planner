@@ -1,10 +1,12 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import type { EventItemRow, PartyStep, RsvpStatus, TaskKind, VendorStatus } from "@/lib/database.types";
+import type { Database, EventItemRow, PartyStep, RsvpStatus, TaskKind, VendorStatus } from "@/lib/database.types";
 import { deleteAttachments } from "@/lib/payment-files";
 import { requireUser } from "@/lib/supabase/server";
+import { readGuestCount } from "@/utils/guest-count";
 
 // Row-level security limits every query here to the signed-in user's own parties,
 // and database constraints validate the values.
@@ -17,12 +19,23 @@ function check(error: { message: string } | null) {
   if (error) throw new Error(`Could not save: ${error.message}`);
 }
 
+/** Saves `PlaceInput`. A venue just chosen there also becomes a vendor and an idea, in place of the last one. */
+async function savePlace(supabase: SupabaseClient<Database>, eventId: string, form: FormData): Promise<void> {
+  const { error } = await supabase.rpc("set_event_place", {
+    p_event_id: eventId,
+    p_location: text(form, "location"),
+    p_place_id: text(form, "location_place_id"),
+    p_name: text(form, "venue_name"),
+    p_address: text(form, "venue_address"),
+    p_city: text(form, "venue_city"),
+  });
+  check(error);
+}
+
 function eventValues(form: FormData) {
   return {
     title: text(form, "title"),
     description: text(form, "description"),
-    location: text(form, "location"),
-    location_place_id: text(form, "location_place_id"),
     starts_at: text(form, "starts_at"),
     currency: text(form, "currency"),
     budget: amount(form, "budget"),
@@ -39,6 +52,7 @@ export async function createEvent(form: FormData) {
 
 export async function updateEvent(id: string, form: FormData) {
   const { supabase } = await requireUser();
+  await savePlace(supabase, id, form);
   check((await supabase.from("events").update(eventValues(form)).eq("id", id)).error);
   refresh();
 }
@@ -56,23 +70,24 @@ export async function setEventBudget(id: string, form: FormData): Promise<void> 
   refresh();
 }
 
-export async function setPlacePrice(id: string, form: FormData): Promise<void> {
-  const { supabase } = await requireUser();
-  check((await supabase.from("events").update({ place_price: optionalAmount(form, "price") }).eq("id", id)).error);
-  refresh();
-}
-
 export async function setExpectedGuests(id: string, form: FormData): Promise<void> {
   const { supabase } = await requireUser();
-  const expected_guests = optionalAmount(form, "expected_guests");
-  check((await supabase.from("events").update({ expected_guests }).eq("id", id)).error);
+  const guests = readGuestCount(form);
+  if (guests === null) throw new Error("Not a number of people");
+  check((await supabase.from("events").update(guests).eq("id", id)).error);
   refresh();
 }
 
 export async function setEventPlace(id: string, form: FormData): Promise<void> {
   const { supabase } = await requireUser();
-  const place = { location: text(form, "location"), location_place_id: text(form, "location_place_id") };
-  check((await supabase.from("events").update(place).eq("id", id)).error);
+  await savePlace(supabase, id, form);
+  refresh();
+}
+
+/** Leaves the party without a place, so its idea goes too. With payments, the idea stays as cancelled. */
+export async function removePlace(id: string): Promise<void> {
+  const { supabase } = await requireUser();
+  check((await supabase.rpc("remove_event_place", { p_event_id: id })).error);
   refresh();
 }
 

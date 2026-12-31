@@ -3,6 +3,7 @@ import { setItemVendor, setVendorStatus } from "@/app/events/actions";
 import { getMessages } from "@/i18n/server";
 import type { EventRow, PlannedItem, VendorStatus } from "@/lib/database.types";
 import { contactLink } from "@/utils/contact-link";
+import { guestsOf } from "@/utils/guest-count";
 import { itemLabel } from "@/utils/item-label";
 import type { Payment } from "@/utils/payments";
 import { itemCost } from "@/utils/pricing";
@@ -81,7 +82,12 @@ export async function VendorItem({ item, event, payments, knownLabels }: VendorI
           <SubmitButton className="btn-secondary">{booking.save}</SubmitButton>
         </form>
       </details>
-      <AgreedItems item={{ id, eventId: event.id, label }} currency={event.currency} agreed={item.agreed} />
+      <AgreedItems
+        idea={{ id, eventId: event.id, label }}
+        currency={event.currency}
+        guests={guestsOf(event)}
+        agreed={item.agreed}
+      />
       <ItemPayments
         item={{ id, eventId: event.id, label, price: cost.status === "known" ? cost.amount : null }}
         currency={event.currency}

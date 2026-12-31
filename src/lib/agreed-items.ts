@@ -9,5 +9,7 @@ export async function loadAgreedItems(
 ): Promise<ReadonlyArray<AgreedItemRow>> {
   const { data, error } = await supabase.from("agreed_items").select("*").eq("event_id", eventId).order("created_at");
   if (error) throw new Error(error.message);
-  return data;
+  // TODO: return the data as it is once the hosted database has 20261229230000_item_quantity.sql and
+  // 20261231000000_guest_prices.sql.
+  return data.map((item) => ({ ...item, quantity: item.quantity ?? 1, pricing: item.pricing ?? null }));
 }

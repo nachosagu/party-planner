@@ -1,4 +1,5 @@
 // Mirrors supabase/migrations. Regenerate with `supabase gen types typescript`.
+import type { ItemPricing } from "@/utils/item-pricing";
 import type { Pricing } from "@/utils/pricing";
 
 export type RsvpStatus = "pending" | "yes" | "maybe" | "no";
@@ -30,15 +31,20 @@ export type EventRow = {
   description: string;
   location: string;
   location_place_id: string;
+  /** A venue from Google Maps, which is also an idea. False for addresses and typed places. */
+  location_is_venue: boolean;
   starts_at: string;
   currency: string;
   budget: number;
   rsvp_token: string;
   collaborator_token: string;
   step: PartyStep;
+  /** No longer used, and always null: the venue's price is in its idea. */
   place_price: number | null;
-  /** What prices per person or by group size are calculated with. */
+  /** Adults and kids. What prices per person or by group size are calculated with. */
   expected_guests: number | null;
+  /** How many of the expected guests are kids. */
+  expected_kids: number;
   created_at: string;
 };
 export type CollaboratorRow = {
@@ -100,6 +106,8 @@ export type EventItemRow = {
   vendor_name: string;
   vendor_contact: string;
   vendor_status: VendorStatus;
+  /** The idea for the party's venue, at most one. Only `set_event_place` and `remove_event_place` change it. */
+  is_place: boolean;
   created_at: string;
 };
 /** A category that waits for a moderator. */
@@ -110,15 +118,18 @@ export type AgreedItemRow = {
   event_id: string;
   item_id: string;
   description: string;
-  /** Null until it is known. */
+  quantity: number;
+  /** What each one costs. Null until it is known, or when `pricing` says it. */
   price: number | null;
-  /** Asked on top of the price, and given back after the party. */
+  /** For prices that depend on the guests. */
+  pricing: ItemPricing | null;
+  /** Asked once on top of the price, however many there are, and given back after the party. */
   deposit: number;
   created_at: string;
 };
 /** An idea with its items. */
 export type PlannedItem = EventItemRow & { readonly agreed: ReadonlyArray<AgreedItemRow> };
-/** `created_by` exists too, and `added_by` in offers, but only the database can read them. */
+/** `created_by` and `google_place_id` exist too, and `added_by` in offers, but only the database can read them. */
 export type VendorRow = {
   id: string;
   source: VendorSource;
@@ -152,6 +163,8 @@ export type VendorTypeRow = {
   name_es: string;
   name_en: string;
   is_basic: boolean;
+  /** The one type that venues get. */
+  is_place: boolean;
   created_at: string;
 };
 export type TypeProposalRow = { id: string; name: string; status: ProposalStatus; people: number; vendors: number };
@@ -271,6 +284,19 @@ export type Database = {
         Args: { p_event_id: string; p_group_ids: string[]; p_contact_ids: string[] };
         Returns: undefined;
       };
+      set_event_place: {
+        Args: {
+          p_event_id: string;
+          p_location: string;
+          p_place_id: string;
+          /** Empty unless a venue was just chosen. */
+          p_name: string;
+          p_address: string;
+          p_city: string;
+        };
+        Returns: undefined;
+      };
+      remove_event_place: { Args: { p_event_id: string }; Returns: undefined };
       cancel_item: { Args: { p_item_id: string }; Returns: undefined };
       add_item_from_category: {
         Args: {
@@ -321,7 +347,7 @@ export type Database = {
       search_vendor_offers: { Args: { p_query: string; p_type_id: string | null }; Returns: VendorSearchRow[] };
       vendor_types_by_use: {
         Args: Record<never, never>;
-        Returns: (Pick<VendorTypeRow, "id" | "name_es" | "name_en" | "is_basic"> & { vendors: number })[];
+        Returns: (Pick<VendorTypeRow, "id" | "name_es" | "name_en" | "is_basic" | "is_place"> & { vendors: number })[];
       };
       my_type_proposals: { Args: { p_vendor_id: string }; Returns: { offer_id: string; name: string }[] };
       is_moderator: { Args: Record<never, never>; Returns: boolean };

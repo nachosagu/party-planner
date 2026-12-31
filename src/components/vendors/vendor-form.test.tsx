@@ -9,8 +9,8 @@ type Save = (form: FormData) => Promise<void>;
 const FOOD = "f0000000-0000-4000-8000-000000000001";
 const PHOTOS = "99999999-9999-4999-8999-999999999999";
 const VENDOR_TYPES = [
-  { id: PHOTOS, name: { es: "Fotógrafo", en: "Photographer" }, isBasic: false, vendors: 9 },
-  { id: FOOD, name: { es: "Comida", en: "Food" }, isBasic: true, vendors: 5 },
+  { id: PHOTOS, name: { es: "Fotógrafo", en: "Photographer" }, isBasic: false, isPlace: false, vendors: 9 },
+  { id: FOOD, name: { es: "Comida", en: "Food" }, isBasic: true, isPlace: false, vendors: 5 },
 ];
 
 const fetchTypes = vi.fn<typeof fetch>();

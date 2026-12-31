@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { VendorType } from "@/lib/vendor-types";
 import { matchCustomTypes } from "./match-types";
 
-const florist: VendorType = { id: "florist", name: { es: "Floristería", en: "Florist" }, isBasic: false, vendors: 2 };
-const food: VendorType = { id: "food", name: { es: "Comida", en: "Food" }, isBasic: true, vendors: 5 };
+const florist: VendorType = { id: "florist", name: { es: "Floristería", en: "Florist" }, isBasic: false, isPlace: false, vendors: 2 };
+const food: VendorType = { id: "food", name: { es: "Comida", en: "Food" }, isBasic: true, isPlace: false, vendors: 5 };
 
 describe("matchCustomTypes", () => {
   it("lists what people created and leaves out the basic types", () => {

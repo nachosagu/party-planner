@@ -1,17 +1,14 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
-import type { Messages } from "@/i18n/messages";
 import { getLanguage, getMessages } from "@/i18n/server";
-import type { ItemProposal, PlannedItem } from "@/lib/database.types";
+import type { EventRow, ItemProposal, PlannedItem } from "@/lib/database.types";
 import type { VendorType } from "@/lib/vendor-types";
 import { groupByType } from "@/utils/group-by-type";
-import { itemLabel } from "@/utils/item-label";
-import { AgreedItems } from "../agreed/agreed-items";
-import { RemoveItem } from "../remove-item";
+import { IdeaCard } from "./idea-card";
+import { VenueCard } from "./venue-card";
 
 interface PartyPlanProps {
-  readonly eventId: string;
-  readonly currency: string;
+  readonly event: EventRow;
   readonly items: ReadonlyArray<PlannedItem>;
   readonly types: ReadonlyArray<VendorType>;
   /** Categories waiting for a moderator in any of the user's parties. */
@@ -21,14 +18,16 @@ interface PartyPlanProps {
 }
 
 export async function PartyPlan(props: PartyPlanProps): Promise<ReactElement> {
-  const { eventId, currency, items, types, proposals, paidItemIds } = props;
-  const [language, t] = await Promise.all([getLanguage(), getMessages()]);
-  const { plan } = t.party;
+  const { event, items, types, proposals, paidItemIds } = props;
+  const [language, { party, vendors }] = await Promise.all([getLanguage(), getMessages()]);
+  const { plan } = party;
   const addIdeas = (
-    <Link href={`/events/${eventId}/add`} className="btn">
+    <Link href={`/events/${event.id}/add`} className="btn">
       {plan.addIdeas}
     </Link>
   );
+  const venue = items.find((item) => item.is_place);
+  const others = items.filter((item) => !item.is_place);
   return (
     <section aria-labelledby="plan-heading">
       <h2 id="plan-heading" className="text-2xl font-semibold">
@@ -41,67 +40,26 @@ export async function PartyPlan(props: PartyPlanProps): Promise<ReactElement> {
         </div>
       ) : (
         <>
-          <div className="card mt-3 mb-4 grid gap-4">
-            {groupByType(items, types, proposals).map((group) => (
-              <PlanGroup
-                key={group.type?.id ?? group.proposal?.id ?? "untyped"}
-                label={
-                  group.type?.name[language] ??
-                  (group.proposal ? t.party.category.waiting(group.proposal.name) : t.vendors.type.untyped)
-                }
-                items={group.items}
-                currency={currency}
-                paidItemIds={paidItemIds}
-                t={t}
-              />
-            ))}
-          </div>
+          {/* One grid for every category, so that small ones don't leave gaps. */}
+          <ul className="mt-3 mb-4 grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {venue && <VenueCard event={event} item={venue} hasPayments={paidItemIds.has(venue.id)} />}
+            {groupByType(others, types, proposals).flatMap(({ type, proposal, items: ideas }) => {
+              const category =
+                type?.name[language] ?? (proposal ? party.category.waiting(proposal.name) : vendors.type.untyped);
+              return ideas.map((item) => (
+                <IdeaCard
+                  key={item.id}
+                  item={item}
+                  event={event}
+                  category={category}
+                  hasPayments={paidItemIds.has(item.id)}
+                />
+              ));
+            })}
+          </ul>
           {addIdeas}
         </>
       )}
     </section>
-  );
-}
-
-interface PlanGroupProps {
-  readonly label: string;
-  readonly currency: string;
-  readonly items: ReadonlyArray<PlannedItem>;
-  readonly paidItemIds: ReadonlySet<string>;
-  readonly t: Messages;
-}
-
-function PlanGroup({ label, currency, items, paidItemIds, t }: PlanGroupProps): ReactElement {
-  return (
-    <div>
-      <h3 className="text-sm font-medium break-words text-muted">{label}</h3>
-      <ul className="divide-y divide-line">
-        {items.map((item) => (
-          <li key={item.id} className="py-1">
-            <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 break-words">{itemLabel(item, t)}</span>
-              {paidItemIds.has(item.id) ? (
-                <span className="max-w-[50%] py-2 text-right text-sm text-muted">{t.payments.hasPayments}</span>
-              ) : (
-                <RemoveItem
-                  table="event_items"
-                  id={item.id}
-                  name={itemLabel(item, t)}
-                  question={
-                    item.agreed.length > 0 ? t.agreed.confirmRemoveIdea(itemLabel(item, t), item.agreed.length) : undefined
-                  }
-                />
-              )}
-            </div>
-            <AgreedItems
-              item={{ id: item.id, eventId: item.event_id, label: itemLabel(item, t) }}
-              currency={currency}
-              agreed={item.agreed}
-              showsItems
-            />
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

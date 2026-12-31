@@ -49,7 +49,7 @@ test("keeps a proposed type private until a moderator approves it in both langua
   await page.getByRole("button", { name: `Add Photo album from ${vendor.name}` }).click();
   await page.getByRole("link", { name: "Done · 1 in your plan" }).click();
   const plan = page.getByRole("region", { name: "Your plan" });
-  await expect(plan.getByRole("heading", { name: "Untyped" })).toBeVisible();
+  await expect(plan.getByText("Untyped")).toBeVisible();
 
   // A moderator approves it, which needs both names.
   const moderator = await createUser();
@@ -70,7 +70,7 @@ test("keeps a proposed type private until a moderator approves it in both langua
 
   // The party, the vendor and the search all get the type, in the reader's language.
   await page.reload();
-  await expect(plan.getByRole("heading", { name: english })).toBeVisible();
+  await expect(plan.getByText(english)).toBeVisible();
   await page.goto(`${await createParty(user)}/add`);
   await page.getByRole("searchbox", { name: "Search ideas" }).fill(english);
   await expect(page.getByRole("list", { name: "Ideas" })).toContainText(vendor.name);

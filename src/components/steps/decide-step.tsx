@@ -1,14 +1,16 @@
 import type { ReactElement } from "react";
-import { setEventBudget, setEventStep, setExpectedGuests, setPlacePrice } from "@/app/events/actions";
+import { setEventBudget, setEventStep } from "@/app/events/actions";
 import type { EventRow, ExpenseRow, PlannedItem } from "@/lib/database.types";
 import { getMessages } from "@/i18n/server";
 import { CURRENCIES, formatMoney } from "@/lib/format";
 import type { VendorType } from "@/lib/vendor-types";
 import { groupByType } from "@/utils/group-by-type";
+import { guestsOf } from "@/utils/guest-count";
 import { partyCost } from "@/utils/party-cost";
 import { usedLabels, type Payment } from "@/utils/payments";
 import { AutoPrice, AutoSelect } from "../auto-submit";
-import { DecideItem, PriceRow } from "./decide-item";
+import { GuestCount } from "../guest-count";
+import { DecideItem } from "./decide-item";
 import { StepButton } from "./step-button";
 
 interface DecideStepProps {
@@ -47,30 +49,11 @@ export async function DecideStep(props: DecideStepProps): Promise<ReactElement> 
           </AutoSelect>
         </label>
       </form>
-      <form action={setExpectedGuests.bind(null, event.id)} className="mt-4 max-w-sm">
-        <label className="field">
-          {t.people}
-          <AutoPrice
-            className="input w-full"
-            name="expected_guests"
-            savedValue={event.expected_guests}
-            placeholder={t.peopleHint}
-            inputMode="numeric"
-            min="1"
-            max="100000"
-            step="1"
-          />
-        </label>
-      </form>
+      <div className="mt-4">
+        <GuestCount eventId={event.id} guests={guestsOf(event)} />
+      </div>
 
       <ul className="mt-6 divide-y divide-line">
-        {event.location && (
-          <PriceRow name={event.location} price={event.place_price} savePrice={setPlacePrice.bind(null, event.id)}>
-            <p className="break-words">
-              <span aria-hidden="true">📍</span> {event.location}
-            </p>
-          </PriceRow>
-        )}
         {groupByType(items, types).flatMap((group) =>
           group.items.map((item) => (
             <DecideItem

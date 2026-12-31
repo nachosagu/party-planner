@@ -82,13 +82,13 @@ test("adds up what everything costs for the people expected", async ({ page, use
     await expect(page.getByText(`Added ${offer} from ${vendor.name}`)).toBeVisible();
   }
   await page.goto(`/events/${event.data?.id}`);
-  const total = page.getByRole("status", { name: "Total" });
+  const total = page.getByRole("status", { name: "Total", exact: true });
   const item = (name: string) => main.getByRole("listitem").filter({ hasText: name });
 
   // Until the number of people is known, only the cake has a cost.
   await expect(total).toContainText("Estimated total $30.00");
   await expect(total).toContainText("2 without a price");
-  const people = page.getByLabel("People expected");
+  const people = page.getByLabel("Adults");
   await people.fill("50");
   await people.blur();
   await expect(total).toContainText("Estimated total $1,030.00");
@@ -139,7 +139,7 @@ test("does not add up a vendor in another currency", async ({ page, user }) => {
 
   await page.goto(`/events/${event.data?.id}`);
 
-  const total = page.getByRole("status", { name: "Total" });
+  const total = page.getByRole("status", { name: "Total", exact: true });
   await expect(total).toContainText("1 without a price");
   await expect(page.getByRole("main")).toContainText("€30.00 each");
   await expect(page.getByRole("main")).toContainText("Type the price in MXN to count it.");

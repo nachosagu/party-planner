@@ -25,6 +25,18 @@ export const partyEs = {
     results: "Lugares",
     failed: "La búsqueda de lugares no está disponible ahora mismo. Puedes escribir el lugar igualmente.",
     openMap: "Abrir en Google Maps",
+    price: (currency: string) => `Cuánto te cobran (${currency})`,
+    priceHint: "Opcional",
+    /** According to what the party loses with it. */
+    confirmRemove: {
+      details: (place: string) => `¿Quitar ${place}, con su precio y sus artículos?`,
+      payments: (place: string) => `¿Quitar ${place}? Quedará como cancelado y lo que ya pagaste, como perdido. Los depósitos en garantía aún se pueden recuperar.`,
+    },
+    confirmChange: {
+      details: (place: string) => `¿Cambiar de lugar? ${place} saldrá de tu plan, con su precio y sus artículos.`,
+      payments: (place: string) =>
+        `¿Cambiar de lugar? ${place} quedará como cancelado y lo que ya pagaste, como perdido. Los depósitos en garantía aún se pueden recuperar.`,
+    },
   },
   /** Tells apart the same thing from two vendors. */
   itemFrom: (item: string, vendor: string) => `${item} de ${vendor}`,
@@ -76,7 +88,9 @@ export const partyEs = {
     budget: "Tu presupuesto",
     budgetHint: "¿Cuánto puedes gastar?",
     people: "Personas previstas",
-    peopleHint: "¿Cuántas personas irán?",
+    adults: "Adultos",
+    kids: "Niños",
+    peopleNotSaved: "El número de personas no se guardó. Inténtalo de nuevo.",
     needsPeople: "Indica cuántas personas irán para saber su coste.",
     outOfRange: (n: number) => `Sin precio para ${count(n, "persona", "personas")}`,
     otherCurrency: (currency: string) => `Escribe el precio en ${currency} para sumarlo.`,

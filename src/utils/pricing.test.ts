@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { itemCost, readPricing, type PricedItem, type Pricing } from "./pricing";
 
-const party = { currency: "MXN", expected_guests: 50 };
+const party = { currency: "MXN", expected_guests: 50, expected_kids: 0 };
 const ranges: Pricing = {
   kind: "range",
   ranges: [
@@ -53,27 +53,33 @@ describe("itemCost", () => {
     });
   });
 
+  it("multiplies the price of each of its items by its quantity", () => {
+    const agreed = [{ pricing: null, quantity: 4, price: 100 }, { pricing: null, quantity: 1, price: 50 }];
+
+    expect(itemCost(item(null, { price: 3000, agreed }), party)).toEqual({ status: "known", amount: 450 });
+  });
+
   it("uses what was agreed with the vendor over a typed or calculated price", () => {
-    const agreed = [{ price: 4000 }, { price: 800.5 }];
+    const agreed = [{ pricing: null, quantity: 1, price: 4000 }, { pricing: null, quantity: 1, price: 800.5 }];
 
     expect(itemCost(item({ kind: "person", price: 12 }, { price: 100, agreed }), party)).toEqual({ status: "known", amount: 4800.5 });
-    expect(itemCost(item(null, { price: 100, agreed: [{ price: 0 }] }), party)).toEqual({ status: "known", amount: 0 });
-    expect(itemCost(item(null, { price: 100, agreed: [] }), party)).toEqual({ status: "known", amount: 100 });
+    expect(itemCost(item(null, { quantity: 1, price: 100, agreed: [{ pricing: null, quantity: 1, price: 0 }] }), party)).toEqual({ status: "known", amount: 0 });
+    expect(itemCost(item(null, { quantity: 1, price: 100, agreed: [] }), party)).toEqual({ status: "known", amount: 100 });
   });
 
   it("keeps the estimate until every item has a price, unless the priced ones already cost more", () => {
-    const tables = { price: 800 };
-    const unknown = { price: null };
+    const tables = { pricing: null, quantity: 1, price: 800 };
+    const unknown = { pricing: null, quantity: 1, price: null };
 
-    expect(itemCost(item(null, { price: 3000, agreed: [unknown] }), party)).toEqual({ status: "known", amount: 3000 });
-    expect(itemCost(item(null, { price: 3000, agreed: [tables, unknown] }), party)).toEqual({ status: "known", amount: 3000 });
-    expect(itemCost(item(null, { price: 500, agreed: [tables, unknown] }), party)).toEqual({ status: "known", amount: 800 });
-    expect(itemCost(item(null, { price: 3000, agreed: [tables, tables] }), party)).toEqual({ status: "known", amount: 1600 });
+    expect(itemCost(item(null, { quantity: 1, price: 3000, agreed: [unknown] }), party)).toEqual({ status: "known", amount: 3000 });
+    expect(itemCost(item(null, { quantity: 1, price: 3000, agreed: [tables, unknown] }), party)).toEqual({ status: "known", amount: 3000 });
+    expect(itemCost(item(null, { quantity: 1, price: 500, agreed: [tables, unknown] }), party)).toEqual({ status: "known", amount: 800 });
+    expect(itemCost(item(null, { quantity: 1, price: 3000, agreed: [tables, tables] }), party)).toEqual({ status: "known", amount: 1600 });
   });
 
   it("without an estimate, uses the priced items", () => {
-    expect(itemCost(item(null, { agreed: [{ price: 800 }, { price: null }] }), party)).toEqual({ status: "known", amount: 800 });
-    expect(itemCost(item(null, { agreed: [{ price: null }] }), party)).toEqual({ status: "unknown", reason: "no_price" });
+    expect(itemCost(item(null, { agreed: [{ pricing: null, quantity: 1, price: 800 }, { pricing: null, quantity: 1, price: null }] }), party)).toEqual({ status: "known", amount: 800 });
+    expect(itemCost(item(null, { agreed: [{ pricing: null, quantity: 1, price: null }] }), party)).toEqual({ status: "unknown", reason: "no_price" });
   });
 
   it("does not mix currencies", () => {

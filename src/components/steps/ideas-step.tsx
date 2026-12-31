@@ -1,15 +1,16 @@
 import type { ReactElement } from "react";
 import { setEventStep } from "@/app/events/actions";
 import { getMessages } from "@/i18n/server";
-import type { ItemProposal, PlannedItem } from "@/lib/database.types";
+import type { EventRow, ItemProposal, PlannedItem } from "@/lib/database.types";
 import type { VendorType } from "@/lib/vendor-types";
+import { guestsOf } from "@/utils/guest-count";
 import type { Payment } from "@/utils/payments";
+import { GuestCount } from "../guest-count";
 import { PartyPlan } from "../plan/party-plan";
 import { StepButton } from "./step-button";
 
 interface IdeasStepProps {
-  readonly eventId: string;
-  readonly currency: string;
+  readonly event: EventRow;
   readonly items: ReadonlyArray<PlannedItem>;
   readonly types: ReadonlyArray<VendorType>;
   readonly proposals: ReadonlyArray<ItemProposal>;
@@ -17,13 +18,13 @@ interface IdeasStepProps {
 }
 
 export async function IdeasStep(props: IdeasStepProps): Promise<ReactElement> {
-  const { eventId, currency, items, types, proposals, payments } = props;
+  const { event, items, types, proposals, payments } = props;
   const { plan } = (await getMessages()).party;
   return (
     <>
+      {items.length > 0 && <GuestCount eventId={event.id} guests={guestsOf(event)} />}
       <PartyPlan
-        eventId={eventId}
-        currency={currency}
+        event={event}
         items={items}
         types={types}
         proposals={proposals}
@@ -32,7 +33,7 @@ export async function IdeasStep(props: IdeasStepProps): Promise<ReactElement> {
       {items.length > 0 && (
         <div className="border-t border-line pt-6">
           <p className="mb-3 text-muted">{plan.next}</p>
-          <StepButton goToStep={setEventStep.bind(null, eventId, "deciding")} className="btn-secondary w-full sm:w-auto">
+          <StepButton goToStep={setEventStep.bind(null, event.id, "deciding")} className="btn-secondary w-full sm:w-auto">
             {plan.decide}
           </StepButton>
         </div>

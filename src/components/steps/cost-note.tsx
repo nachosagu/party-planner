@@ -4,7 +4,7 @@ import { getMessages } from "@/i18n/server";
 import type { EventRow, PlannedItem } from "@/lib/database.types";
 import { formatMoney } from "@/lib/format";
 import { agreedPrice, missingPrices } from "@/utils/agreed-items";
-import { itemCost, type ItemCost } from "@/utils/pricing";
+import { estimatedCost, type ItemCost } from "@/utils/pricing";
 import { AutoPrice } from "../auto-submit";
 import { PriceText } from "../vendors/price-text";
 
@@ -17,7 +17,7 @@ interface CostNoteProps {
 }
 
 export const calculatedCost = (item: PlannedItem, event: EventRow): ItemCost =>
-  itemCost({ ...item, price: null, agreed: [] }, event);
+  estimatedCost({ ...item, price: null }, event);
 
 /** Where the cost of something comes from, or what is missing to know it. */
 export async function CostNote({ item, label, event, cost }: CostNoteProps): Promise<ReactElement | null> {
@@ -25,8 +25,8 @@ export async function CostNote({ item, label, event, cost }: CostNoteProps): Pro
   const t = party.decide;
   const { pricing, pricing_currency, quantity } = item;
   const money = (amount: number): string => formatMoney(amount, event.currency);
-  const itemsPrice = agreedPrice(item.agreed);
-  if (itemsPrice !== null && missingPrices(item.agreed) === 0) {
+  const itemsPrice = agreedPrice(item.agreed, event);
+  if (itemsPrice !== null && missingPrices(item.agreed, event) === 0) {
     return <p className="pb-2 text-sm text-muted">{agreed.totalOf(item.agreed.length)}</p>;
   }
   const soFar = itemsPrice === null ? null : <p>{agreed.soFar(money(itemsPrice))}</p>;

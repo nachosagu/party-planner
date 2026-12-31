@@ -27,6 +27,11 @@ body {
   color: var(--foreground);
 }
 
+/* Only what is in the modal scrolls. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 @layer components {
   .btn,
   .btn-secondary {

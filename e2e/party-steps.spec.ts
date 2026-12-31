@@ -71,11 +71,15 @@ test("goes from ideas to a plan that fits the budget to booking a vendor", async
 test("counts the place and other costs when deciding", async ({ page, user }) => {
   const event = await user.db
     .from("events")
-    .insert({ title: "Birthday", starts_at: "2027-03-05T18:00", step: "deciding", budget: 500, location: "Retiro Park" })
+    .insert({ title: "Birthday", starts_at: "2027-03-05T18:00", step: "deciding", budget: 500 })
     .select("id")
     .single();
   expect(event.error).toBeNull();
-  await user.db.from("expenses").insert({ event_id: event.data?.id ?? "", label: "Invitations", planned: 50 });
+  const p_event_id = event.data?.id ?? "";
+  const id = crypto.randomUUID();
+  const venue = { p_location: "Retiro Park", p_place_id: id, p_name: "Retiro Park", p_address: "", p_city: id };
+  expect((await user.db.rpc("set_event_place", { p_event_id, ...venue })).error).toBeNull();
+  await user.db.from("expenses").insert({ event_id: p_event_id, label: "Invitations", planned: 50 });
   await page.goto(`/events/${event.data?.id}`);
 
   await page.getByLabel("Price of Retiro Park").fill("300");

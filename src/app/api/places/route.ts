@@ -1,10 +1,11 @@
 import type { NextRequest } from "next/server";
 import { LANGUAGE_COOKIE, toLanguage } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
+import { placeCity, type AddressComponent } from "@/utils/place-city";
 
 // Proxies Google Places so the API key stays on the server and only signed-in users can spend its quota.
 //   ?q=<text>&session=<uuid>   suggestions while typing
-//   ?id=<placeId>&session=<uuid>   full address of the chosen suggestion, which ends the billing session
+//   ?id=<placeId>&session=<uuid>   full address and city of the chosen suggestion, which ends the billing session
 
 export type PlaceSuggestion = {
   id: string;
@@ -14,6 +15,8 @@ export type PlaceSuggestion = {
   /** Businesses and landmarks have a name worth showing before their address. */
   named: boolean;
 };
+
+export type PlaceDetails = { address: string; city: string };
 
 type Autocomplete = {
   suggestions?: {
@@ -55,11 +58,12 @@ export async function GET(request: NextRequest) {
 
   try {
     if (id) {
-      const place = await google<{ formattedAddress?: string }>(
+      const place = await google<{ formattedAddress?: string; addressComponents?: AddressComponent[] }>(
         `/places/${encodeURIComponent(id)}?sessionToken=${session}`,
-        { headers: { ...headers, "X-Goog-FieldMask": "formattedAddress" } },
+        { headers: { ...headers, "X-Goog-FieldMask": "formattedAddress,addressComponents" } },
       );
-      return Response.json({ address: place.formattedAddress ?? "" });
+      const details: PlaceDetails = { address: place.formattedAddress ?? "", city: placeCity(place.addressComponents) };
+      return Response.json(details);
     }
 
     const found = await google<Autocomplete>("/places:autocomplete", {

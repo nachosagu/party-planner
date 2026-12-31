@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { VendorType } from "@/lib/vendor-types";
 import { groupByType } from "./group-by-type";
 
-const food: VendorType = { id: "food", name: { es: "Comida", en: "Food" }, isBasic: true, vendors: 5 };
+const food: VendorType = { id: "food", name: { es: "Comida", en: "Food" }, isBasic: true, isPlace: false, vendors: 5 };
 const magician = { id: "proposal-1", name: "Magician" };
 
 describe("groupByType", () => {

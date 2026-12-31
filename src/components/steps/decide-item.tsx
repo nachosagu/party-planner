@@ -4,6 +4,7 @@ import { getMessages } from "@/i18n/server";
 import type { EventRow, PlannedItem } from "@/lib/database.types";
 import { formatMoney } from "@/lib/format";
 import { agreedPrice, missingPrices } from "@/utils/agreed-items";
+import { guestsOf } from "@/utils/guest-count";
 import { itemLabel } from "@/utils/item-label";
 import { paidTowardsPrice, type Payment } from "@/utils/payments";
 import { itemCost } from "@/utils/pricing";
@@ -28,7 +29,7 @@ interface PriceRowProps {
 }
 
 /** Something the party needs, with its estimated price. */
-export async function PriceRow(props: PriceRowProps): Promise<ReactElement> {
+async function PriceRow(props: PriceRowProps): Promise<ReactElement> {
   const { name, price, calculated = null, agreed, savePrice, children, footer } = props;
   const { decide } = (await getMessages()).party;
   return (
@@ -67,7 +68,7 @@ export async function DecideItem({ item, event, payments, knownLabels }: DecideI
   const t = await getMessages();
   const label = itemLabel(item, t);
   const cost = calculatedCost(item, event);
-  const agreed = missingPrices(item.agreed) === 0 ? agreedPrice(item.agreed) : null;
+  const agreed = missingPrices(item.agreed, event) === 0 ? agreedPrice(item.agreed, event) : null;
   const expected = itemCost(item, event);
   const price = item.kept && expected.status === "known" ? expected.amount : null;
   return (
@@ -80,7 +81,12 @@ export async function DecideItem({ item, event, payments, knownLabels }: DecideI
       footer={
         <>
           {item.kept && (
-            <AgreedItems item={{ id: item.id, eventId: event.id, label }} currency={event.currency} agreed={item.agreed} />
+            <AgreedItems
+              idea={{ id: item.id, eventId: event.id, label }}
+              currency={event.currency}
+              guests={guestsOf(event)}
+              agreed={item.agreed}
+            />
           )}
           {(item.kept || payments.length > 0) && (
             <ItemPayments

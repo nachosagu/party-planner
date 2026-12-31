@@ -1,5 +1,7 @@
 "use client";
 
+import type { FormEvent } from "react";
+import { useSetPlace } from "@/hooks/use-set-place";
 import { useMessages } from "@/i18n/client";
 import type { EventRow } from "@/lib/database.types";
 import { CURRENCIES } from "@/lib/format";
@@ -10,13 +12,26 @@ import { SubmitButton } from "./submit-button";
 export function EventForm({
   action,
   event,
+  placeWarning,
 }: {
   action: (formData: FormData) => Promise<void>;
   event?: EventRow;
+  /** Asked before changing the place, when something would be lost with it. */
+  placeWarning?: string | undefined;
 }) {
   const { form } = useMessages().party;
+  const { mutateAsync: save } = useSetPlace(action);
+
+  function confirmPlace(submit: FormEvent<HTMLFormElement>): void {
+    if (!event || !placeWarning) return;
+    const place = new FormData(submit.currentTarget);
+    const isSame = place.get("location") === event.location && place.get("location_place_id") === event.location_place_id;
+    if (!isSame && !window.confirm(placeWarning)) submit.preventDefault();
+  }
+
   return (
-    <form action={action} className="grid gap-4">
+    // Creating a party leaves the page, so only saving one has something to refresh.
+    <form action={event ? (form) => save(form) : action} onSubmit={confirmPlace} className="grid gap-4">
       <label className="field">
         {form.name}
         <input className="input" name="title" defaultValue={event?.title} maxLength={120} required />

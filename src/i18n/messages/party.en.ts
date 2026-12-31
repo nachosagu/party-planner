@@ -26,6 +26,16 @@ export const partyEn: typeof partyEs = {
     results: "Places",
     failed: "Place search isn’t available right now. You can still type the place.",
     openMap: "Open in Google Maps",
+    price: (currency) => `What they charge (${currency})`,
+    priceHint: "Optional",
+    confirmRemove: {
+      details: (place) => `Remove ${place}, with its price and items?`,
+      payments: (place) => `Remove ${place}? It will stay as cancelled, and what you already paid as lost. You can still get security deposits back.`,
+    },
+    confirmChange: {
+      details: (place) => `Change the place? ${place} will leave your plan, with its price and items.`,
+      payments: (place) => `Change the place? ${place} will stay as cancelled, and what you already paid as lost. You can still get security deposits back.`,
+    },
   },
   itemFrom: (item, vendor) => `${item} from ${vendor}`,
   ideas: {
@@ -76,7 +86,9 @@ export const partyEn: typeof partyEs = {
     budget: "Your budget",
     budgetHint: "How much can you spend?",
     people: "People expected",
-    peopleHint: "How many are coming?",
+    adults: "Adults",
+    kids: "Kids",
+    peopleNotSaved: "The number of people wasn’t saved. Try again.",
     needsPeople: "Enter how many people you expect to see its cost.",
     outOfRange: (n) => `No price for ${count(n, "person", "people")}`,
     otherCurrency: (currency) => `Type the price in ${currency} to count it.`,

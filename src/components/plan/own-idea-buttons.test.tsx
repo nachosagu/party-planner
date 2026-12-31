@@ -8,8 +8,8 @@ import { OwnIdeaButtons } from "./own-idea-buttons";
 
 vi.mock("@/app/events/actions", () => ({ addFromCategory: vi.fn() }));
 
-const food: VendorType = { id: "food", name: { es: "Comida", en: "Food" }, isBasic: true, vendors: 5 };
-const custom = (n: number): VendorType => ({ id: `c${n}`, name: { es: `Propia ${n}`, en: `Custom ${n}` }, isBasic: false, vendors: 9 - n });
+const food: VendorType = { id: "food", name: { es: "Comida", en: "Food" }, isBasic: true, isPlace: false, vendors: 5 };
+const custom = (n: number): VendorType => ({ id: `c${n}`, name: { es: `Propia ${n}`, en: `Custom ${n}` }, isBasic: false, isPlace: false, vendors: 9 - n });
 const TYPES = [custom(1), food, custom(2), custom(3), custom(4)];
 
 const addToType = vi.fn<(typeId: string) => Promise<void>>();

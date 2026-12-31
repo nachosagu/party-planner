@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderInEnglish } from "@/test-render";
@@ -14,6 +14,7 @@ const party: EventRow = {
   description: "",
   location: "",
   location_place_id: "",
+  location_is_venue: false,
   starts_at: "2027-03-05T21:15:00",
   currency: "EUR",
   budget: 0,
@@ -23,6 +24,7 @@ const party: EventRow = {
   step: "ideas",
   place_price: null,
   expected_guests: null,
+  expected_kids: 0,
 };
 
 const dateField = (): HTMLInputElement => screen.getByLabelText("Date and time");
@@ -128,5 +130,44 @@ describe("EventForm place", () => {
     rerender(<EventForm action={save} event={{ ...party, location: "Retiro Park" }} />);
 
     expect(screen.getByRole<HTMLInputElement>("combobox", { name: "Place" }).value).toBe("Retiro Park");
+  });
+
+  const confirm = vi.fn<typeof window.confirm>();
+  const saved = vi.fn<(form: FormData) => Promise<void>>(async () => {});
+  const withVenue = { ...party, location: "Retiro Hall", location_place_id: "hall" };
+  const submit = async (field: string, value: string): Promise<void> => {
+    renderInEnglish(<EventForm action={saved} event={withVenue} placeWarning="Change the place?" />);
+    fireEvent.change(screen.getByLabelText(field), { target: { value } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save changes" })));
+  };
+  beforeEach(() => {
+    confirm.mockReset();
+    saved.mockClear();
+    vi.stubGlobal("confirm", confirm);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("does not change the place until the user confirms what would be lost", async () => {
+    confirm.mockReturnValue(false);
+
+    await submit("Place", "My house");
+
+    expect(confirm).toHaveBeenCalledExactlyOnceWith("Change the place?");
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("saves the new place once confirmed", async () => {
+    confirm.mockReturnValue(true);
+
+    await submit("Place", "My house");
+
+    expect(saved.mock.calls[0]?.[0].get("location")).toBe("My house");
+  });
+
+  it("does not ask when the place stays the same", async () => {
+    await submit("Party name", "Big birthday");
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(saved).toHaveBeenCalledOnce();
   });
 });

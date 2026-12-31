@@ -3,7 +3,8 @@ import type { ReactElement } from "react";
 import { useMessages } from "@/i18n/client";
 import { formatMoney } from "@/lib/format";
 import type { VendorIdea } from "@/lib/vendors";
-import { itemCost, type PartySize } from "@/utils/pricing";
+import { isVendorItself, labelWithVendor } from "@/utils/item-label";
+import { estimatedCost, type PartySize } from "@/utils/pricing";
 import { isPromoted } from "@/utils/place-promoted";
 import { SubmitButton } from "../submit-button";
 import { PriceText } from "../vendors/price-text";
@@ -35,11 +36,11 @@ interface IdeaCardProps {
 function IdeaCard({ idea, party, onAdd }: IdeaCardProps): ReactElement {
   const { party: t, vendors } = useMessages();
   const { name, vendorId, vendorName, city, currency, priceFrom, pricing, recommendations, source } = idea;
-  const cost = itemCost({ price: null, pricing, pricing_currency: currency, quantity: 1 }, party);
+  const cost = estimatedCost({ price: null, pricing, pricing_currency: currency, quantity: 1 }, party);
   return (
     <li className="card flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="font-medium break-words">{name}</p>
+        {!isVendorItself(name, vendorName) && <p className="font-medium break-words">{name}</p>}
         <Link href={`/vendors/${vendorId}`} className="inline-flex min-h-11 min-w-11 items-center underline">
           <span className="min-w-0 break-words">{vendorName}</span>
         </Link>
@@ -59,7 +60,7 @@ function IdeaCard({ idea, party, onAdd }: IdeaCardProps): ReactElement {
         </div>
       </div>
       <form action={() => onAdd(idea)}>
-        <SubmitButton className="btn-secondary min-w-11" aria-label={t.ideas.add(t.itemFrom(name, vendorName))}>
+        <SubmitButton className="btn-secondary min-w-11" aria-label={t.ideas.add(labelWithVendor(name, vendorName, t))}>
           <span aria-hidden="true" className="text-accent">
             +
           </span>

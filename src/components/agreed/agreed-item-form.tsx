@@ -1,14 +1,19 @@
 "use client";
 
 import { useState, type FormEvent, type ReactElement } from "react";
+import { useItemDraft } from "@/hooks/use-item-draft";
+import { useItemText } from "@/hooks/use-item-text";
 import { useMessages } from "@/i18n/client";
 import type { AgreedItemRow } from "@/lib/database.types";
-import { MAX_DESCRIPTION_LENGTH, readAgreedItem } from "@/utils/agreed-items";
+import { itemTotal, MAX_DESCRIPTION_LENGTH, readAgreedItem, unpricedReason } from "@/utils/agreed-items";
+import type { PartyGuests } from "@/utils/guest-count";
+import { ItemPricingFields } from "./item-pricing-fields";
 
 interface AgreedItemFormProps {
   /** The item to edit. */
   readonly saved?: AgreedItemRow;
   readonly currency: string;
+  readonly guests: PartyGuests;
   readonly isSaving: boolean;
   readonly hasFailed: boolean;
   readonly onSave: (form: FormData) => void;
@@ -17,14 +22,14 @@ interface AgreedItemFormProps {
 
 /** `readAgreedItem` reads what it submits. It doesn't use a form action, because React would clear it after an error. */
 export function AgreedItemForm(props: AgreedItemFormProps): ReactElement {
-  const { saved, currency, isSaving, hasFailed, onSave, onCancel } = props;
-  const { agreed: t, common } = useMessages();
+  const { saved, currency, guests, isSaving, hasFailed, onSave, onCancel } = props;
+  const { agreed: t, common, vendors } = useMessages();
+  const { draft, change, preview } = useItemDraft(saved);
+  const text = useItemText(currency, guests);
   const [hasDeposit, setHasDeposit] = useState(saved !== undefined && saved.deposit > 0);
   const [isInvalid, setIsInvalid] = useState(false);
-  const error = isInvalid ? t.invalid : hasFailed && !isSaving ? t.notSaved : null;
-  const amountProps = {
-    className: "input w-full", type: "number", inputMode: "decimal", max: "9999999999", step: "0.01",
-  } as const;
+  const invalid = draft.kind === "range" && preview === null ? vendors.pricing.invalid : t.invalid;
+  const error = isInvalid ? invalid : hasFailed && !isSaving ? t.notSaved : null;
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -34,8 +39,13 @@ export function AgreedItemForm(props: AgreedItemFormProps): ReactElement {
     if (isValid) onSave(form);
   };
 
+  const cost = (): string => {
+    if (preview === null || unpricedReason(preview, guests) === "no_price") return "";
+    return itemTotal(preview, guests) === null ? text.total(preview) : `${text.amounts(preview)} = ${text.total(preview)}`;
+  };
+
   return (
-    <form className="card mt-2 mb-3 grid gap-4" onSubmit={submit}>
+    <form className="grid gap-4" onSubmit={submit}>
       <label className="field">
         {t.description}
         <input
@@ -44,13 +54,14 @@ export function AgreedItemForm(props: AgreedItemFormProps): ReactElement {
           defaultValue={saved?.description}
           placeholder={t.descriptionHint}
           maxLength={MAX_DESCRIPTION_LENGTH}
+          autoFocus
           required
         />
       </label>
-      <label className="field">
-        {t.price(currency)}
-        <input {...amountProps} name="price" min="0" defaultValue={saved?.price ?? undefined} placeholder={t.priceHint} />
-      </label>
+      <ItemPricingFields draft={draft} currency={currency} onChange={change} />
+      <p role="status" className="font-medium break-words tabular-nums empty:hidden">
+        {cost()}
+      </p>
       <div className="grid gap-2">
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input
@@ -66,7 +77,17 @@ export function AgreedItemForm(props: AgreedItemFormProps): ReactElement {
         {hasDeposit && (
           <label className="field">
             {t.deposit(currency)}
-            <input {...amountProps} name="deposit" min="0.01" required defaultValue={saved?.deposit || undefined} />
+            <input
+              className="input w-full"
+              type="number"
+              inputMode="decimal"
+              name="deposit"
+              min="0.01"
+              max="9999999999"
+              step="0.01"
+              required
+              defaultValue={saved?.deposit || undefined}
+            />
           </label>
         )}
       </div>

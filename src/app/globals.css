@@ -50,15 +50,16 @@ html:has(dialog[open]) {
     @apply min-h-11 min-w-11 cursor-pointer text-sm underline disabled:opacity-60;
   }
   .input {
-    @apply min-h-11 rounded-lg border px-3 py-2 font-normal;
+    @apply min-h-11 min-w-0 rounded-lg border px-3 py-2 font-normal;
     background: var(--surface);
     border-color: var(--line);
   }
   .field {
     @apply grid gap-1.5 text-sm font-medium;
   }
+  /* The width lets fields be narrower than the browser's default for inputs. */
   .field .input {
-    @apply text-base;
+    @apply w-full text-base;
   }
   .card {
     @apply rounded-xl border p-4;

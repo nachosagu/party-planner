@@ -46,7 +46,8 @@ test("goes from ideas to a plan that fits the budget to booking a vendor", async
   const vendors = page.getByRole("region", { name: "Vendors" });
   await expect(vendors).toContainText("0 of 1 booked");
   await expect(vendors).not.toContainText("Karaoke");
-  await expect(page.getByRole("heading", { name: "Guests" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To do" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Guests" })).toHaveCount(0);
   await vendors.getByText("Add vendor").click();
   await vendors.getByLabel("Vendor for Pizza").fill("Luigi’s");
   await vendors.getByLabel("Phone or email for Pizza").fill("+34 600 111 222");

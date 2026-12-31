@@ -51,7 +51,7 @@ export function LabelInput({ known, saved = [] }: LabelInputProps): ReactElement
       <div className="flex gap-2">
         <input
           id={id}
-          className="input min-w-0 flex-1"
+          className="input w-full min-w-0 flex-1"
           name="label"
           value={text}
           placeholder={t.labelHint}

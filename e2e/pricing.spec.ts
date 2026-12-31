@@ -120,9 +120,10 @@ test("adds up what everything costs for the people expected", async ({ page, use
   await expect(total).toContainText("1 without a price");
 
   await page.getByRole("button", { name: "Start planning" }).click();
-  await expect(page.getByText("120 people expected · 0 confirmed")).toBeVisible();
   // 12 × 120, and two cakes.
   await expect(main.getByText("$1,500.00")).toBeVisible();
+  await page.getByRole("navigation", { name: "Party pages" }).getByRole("link", { name: "Guests" }).click();
+  await expect(page.getByText("120 people expected · 0 confirmed")).toBeVisible();
 });
 
 test("does not add up a vendor in another currency", async ({ page, user }) => {

@@ -1,23 +1,21 @@
 import type { ReactElement } from "react";
 import { getMessages } from "@/i18n/server";
-import type { EventRow, ExpenseRow, GuestRow, PlannedItem, TaskRow } from "@/lib/database.types";
+import type { EventRow, ExpenseRow, PlannedItem, TaskRow } from "@/lib/database.types";
 import { usedLabels, type Payment } from "@/utils/payments";
 import { Budget } from "../budget";
-import { GuestList } from "../guest-list";
 import { TaskList } from "../task-list";
 import { VendorItem } from "./vendor-item";
 
 interface PlanningStepProps {
   readonly event: EventRow;
   readonly items: ReadonlyArray<PlannedItem>;
-  readonly guests: ReadonlyArray<GuestRow>;
   readonly tasks: ReadonlyArray<TaskRow>;
   readonly expenses: ReadonlyArray<ExpenseRow>;
   readonly payments: ReadonlyArray<Payment>;
 }
 
 export async function PlanningStep(props: PlanningStepProps): Promise<ReactElement> {
-  const { event, items, guests, tasks, expenses, payments } = props;
+  const { event, items, tasks, expenses, payments } = props;
   const { booking } = (await getMessages()).party;
   const kept = items.filter((item) => item.kept);
   const knownLabels = usedLabels(payments);
@@ -43,7 +41,6 @@ export async function PlanningStep(props: PlanningStepProps): Promise<ReactEleme
           ))}
         </ul>
       </section>
-      <GuestList event={event} guests={guests} />
       <div className="grid gap-10 md:grid-cols-2">
         <TaskList eventId={event.id} kind="todo" tasks={tasks} />
         <TaskList eventId={event.id} kind="shopping" tasks={tasks} />

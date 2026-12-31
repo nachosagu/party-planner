@@ -2,6 +2,7 @@ import { count } from "../plural";
 
 export const partyEs = {
   title: "Fiesta",
+  nav: { label: "Páginas de la fiesta", overview: "Resumen" },
   list: {
     title: "Tus fiestas",
     new: "Nueva fiesta",

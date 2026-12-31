@@ -25,7 +25,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">): 
       <body className="flex min-h-full flex-col font-sans">
         <LanguageProvider language={language}>
           <QueryProvider>
-            <div className="flex-1">{children}</div>
+            <div className="flex flex-1 flex-col">{children}</div>
             <LanguageSwitch />
           </QueryProvider>
         </LanguageProvider>

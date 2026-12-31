@@ -37,10 +37,9 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, userId } = await requireUser();
   if (!isUuid(id)) notFound();
 
-  const [event, items, guests, tasks, expenses, collaborators, types, payments, agreed, proposals] = await Promise.all([
+  const [event, items, tasks, expenses, collaborators, types, payments, agreed, proposals] = await Promise.all([
     supabase.from("events").select("*").eq("id", id).maybeSingle(),
     supabase.from("event_items").select("*").eq("event_id", id).order("created_at"),
-    supabase.from("guests").select("*").eq("event_id", id).order("created_at"),
     supabase.from("tasks").select("*").eq("event_id", id).order("created_at"),
     supabase.from("expenses").select("*").eq("event_id", id).order("created_at"),
     supabase.from("event_collaborators").select("*").eq("event_id", id).order("created_at"),
@@ -49,7 +48,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
     loadAgreedItems(supabase, id),
     loadItemProposals(supabase),
   ]);
-  const error = event.error ?? items.error ?? guests.error ?? tasks.error ?? expenses.error ?? collaborators.error;
+  const error = event.error ?? items.error ?? tasks.error ?? expenses.error ?? collaborators.error;
   if (error) throw new Error(error.message);
   if (!event.data) notFound();
 
@@ -65,7 +64,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
   const placeWarning = venue && loss !== "nothing" ? t.place.confirmChange[loss](venue.name) : undefined;
   const isOver = isPartyOver(event.data.starts_at, new Date());
   return (
-    <div className="grid gap-10">
+    <div className="grid grid-cols-1 gap-10">
       <header>
         <h1 className="text-3xl font-bold break-words">{event.data.title}</h1>
         <p className="mt-2 text-muted">{formatDate(event.data.starts_at, language)}</p>
@@ -109,7 +108,6 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
         <PlanningStep
           event={party}
           items={plannedItems}
-          guests={guests.data ?? []}
           tasks={tasks.data ?? []}
           expenses={expenses.data ?? []}
           payments={payments}

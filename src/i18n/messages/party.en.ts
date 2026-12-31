@@ -3,6 +3,7 @@ import type { partyEs } from "./party.es";
 
 export const partyEn: typeof partyEs = {
   title: "Party",
+  nav: { label: "Party pages", overview: "Overview" },
   list: {
     title: "Your parties",
     new: "New party",

@@ -96,14 +96,16 @@ test("does not open the ideas page of someone else's party", async ({ page, user
 test("keeps empty lists folded and shows a list once it has something", async ({ page, user }) => {
   await page.goto(await createParty(user, "planning"));
 
-  await page.getByRole("heading", { name: "Guests" }).click();
-  await page.getByLabel("Guest name").fill("Ana");
-  await page.getByRole("button", { name: "Add guest" }).click();
-  await expect(page.getByRole("combobox", { name: "Reply from Ana" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Shopping" })).toBeVisible();
+  await expect(page.getByLabel("Item to buy")).toBeHidden();
+  await page.getByRole("heading", { name: "Shopping" }).click();
+  await page.getByLabel("Item to buy").fill("Candles");
+  await page.getByLabel("Item to buy").press("Enter");
+  await expect(page.getByRole("checkbox", { name: "Candles" })).toBeVisible();
   await page.reload();
 
-  await expect(page.getByRole("combobox", { name: "Reply from Ana" })).toBeVisible();
-  await expect(page.getByLabel("Item to buy")).toBeHidden();
+  await expect(page.getByRole("checkbox", { name: "Candles" })).toBeVisible();
+  await expect(page.getByLabel("Task", { exact: true })).toBeHidden();
 });
 
 test("lays out the plan in more columns as the screen gets wider", async ({ page, user }) => {

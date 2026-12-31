@@ -8,12 +8,11 @@ import { requireUser } from "@/lib/supabase/server";
 import { AutoSelect } from "./auto-submit";
 import { InvitePicker } from "./contacts/invite-picker";
 import { CopyLink } from "./copy-link";
-import { FoldSection } from "./fold-section";
 import { RemoveItem } from "./remove-item";
 import { SubmitButton } from "./submit-button";
 
 interface GuestListProps {
-  readonly event: EventRow;
+  readonly event: Pick<EventRow, "id" | "title" | "expected_guests" | "rsvp_token">;
   readonly guests: ReadonlyArray<GuestRow>;
 }
 
@@ -22,17 +21,18 @@ export async function GuestList({ event, guests }: GuestListProps): Promise<Reac
   const coming = guests.filter((g) => g.status === "yes").reduce((sum, g) => sum + g.party_size, 0);
   const waiting = guests.filter((g) => g.status === "pending").length;
   return (
-    <FoldSection
-      heading={t.title}
-      summary={
-        event.expected_guests !== null
-          ? t.expected(event.expected_guests, coming, waiting)
-          : guests.length === 0
-            ? t.nobody
-            : t.summary(coming, waiting)
-      }
-      isEmpty={guests.length === 0}
-    >
+    <>
+      <header className="mb-6">
+        <p className="text-muted break-words">{event.title}</p>
+        <h1 className="text-3xl font-bold">{t.title}</h1>
+        <p className="mt-1 text-muted">
+          {event.expected_guests !== null
+            ? t.expected(event.expected_guests, coming, waiting)
+            : guests.length === 0
+              ? t.nobody
+              : t.summary(coming, waiting)}
+        </p>
+      </header>
       <CopyLink path={`/rsvp/${event.rsvp_token}`} label={t.copyOpenLink} />
       <p className="mt-2 text-sm text-muted">{t.linkHint}</p>
       <ul className="mt-4 divide-y divide-line">
@@ -71,7 +71,7 @@ export async function GuestList({ event, guests }: GuestListProps): Promise<Reac
         <input className="input flex-1" name="name" aria-label={t.name} placeholder={t.name} maxLength={100} required />
         <SubmitButton className="btn-secondary">{t.add}</SubmitButton>
       </form>
-    </FoldSection>
+    </>
   );
 }
 

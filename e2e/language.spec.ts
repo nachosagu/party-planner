@@ -53,7 +53,7 @@ test("plans a party in Spanish and in Mexican pesos", async ({ page, user }) => 
   await page.getByRole("button", { name: "Empezar a organizar" }).click();
 
   await expect(page.getByRole("region", { name: "Proveedores" })).toContainText("0 de 1 reservados");
-  await page.getByRole("heading", { name: "Invitados" }).click();
+  await page.getByRole("navigation", { name: "Páginas de la fiesta" }).getByRole("link", { name: "Invitados" }).click();
   await page.getByLabel("Nombre del invitado").fill("Ana");
   await page.getByRole("button", { name: "Añadir invitado" }).click();
   await expect(page.getByRole("combobox", { name: "Respuesta de Ana" })).toHaveValue("pending");

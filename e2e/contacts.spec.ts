@@ -23,8 +23,7 @@ test("plans a family with a kid who has no phone and invites them to a party", a
   await expect(group).toContainText("1 adult, 1 kid");
   await expect(group).toContainText("Sofi");
 
-  await page.goto(`/events/${event.data?.id}`);
-  await page.getByRole("heading", { name: "Guests" }).click();
+  await page.goto(`/events/${event.data?.id}/guests`);
   await page.getByText("Invite from contacts").click();
   await page.getByRole("checkbox", { name: /The Garcías/ }).check();
   await expectFitsSmallScreens(page, page.getByRole("group").filter({ hasText: "Invite from contacts" }).last());

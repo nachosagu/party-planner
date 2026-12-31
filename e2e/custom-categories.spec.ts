@@ -16,7 +16,7 @@ async function searchFor(page: Page, idea: string): Promise<void> {
 
 async function openPlan(page: Page, ideas: number): Promise<void> {
   await page.getByRole("link", { name: `Done · ${ideas} in your plan` }).click();
-  await page.waitForURL(/\/events\/[\w-]+$/);
+  await page.waitForURL(/\/events\/[\w-]+\/ideas$/);
 }
 
 /** Types an idea and adds it to a category picked from the list. */

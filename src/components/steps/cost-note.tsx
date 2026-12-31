@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactElement } from "react";
 import { setItemQuantity } from "@/app/events/actions";
 import { getMessages } from "@/i18n/server";
@@ -42,7 +43,11 @@ export async function CostNote({ item, label, event, cost }: CostNoteProps): Pro
       {cost.status === "unknown" ? (
         <>
           {cost.reason === "out_of_range" ? t.outOfRange(people) : asked}
-          {cost.reason === "no_guests" && <p>{t.needsPeople}</p>}
+          {cost.reason === "no_guests" && (
+            <Link href={`/events/${event.id}/guests`} className="flex min-h-11 items-center underline">
+              {t.needsPeople}
+            </Link>
+          )}
           {cost.reason === "currency" && <p>{t.otherCurrency(event.currency)}</p>}
         </>
       ) : pricing.kind === "person" ? (

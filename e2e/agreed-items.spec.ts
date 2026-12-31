@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import type { Database, PartyStep } from "../src/lib/database.types";
-import { expect, expectFitsSmallScreens, test, type TestUser } from "./fixtures";
+import { expect, expectFitsSmallScreens, setExpectedGuests, test, type TestUser } from "./fixtures";
 
 type EventValues = Partial<Database["public"]["Tables"]["events"]["Insert"]>;
 
@@ -14,7 +14,7 @@ async function createParty(user: TestUser, step: PartyStep, values: EventValues 
   if (event.error) throw event.error;
   const item = await user.db.from("event_items").insert({ event_id: event.data.id, name: "Catering", price: 3000 });
   if (item.error) throw item.error;
-  return `/events/${event.data.id}`;
+  return `/events/${event.data.id}/ideas`;
 }
 
 /** What the page shows about the items of the catering. */
@@ -74,9 +74,7 @@ test("prices items per unit, per guest and by group size, following the guests",
   await expect(card).toContainText("3 items");
   await expect(card).toContainText("2 without a price");
   await expect(rowOf(card, "Buffet")).toContainText("Enter how many people you expect");
-  await page.getByLabel("Adults").fill("40");
-  await page.getByLabel("Kids").fill("10");
-  await page.getByLabel("Kids").blur();
+  await setExpectedGuests(page, { adults: 40, kids: 10 });
   await expect(rowOf(card, "Buffet")).toContainText("40 adults × $120.00 + 10 kids × $60.00");
   await expect(rowOf(card, "Buffet")).toContainText("$5,400.00");
   await expect(rowOf(card, "Waiters")).toContainText("$400.00");
@@ -85,9 +83,7 @@ test("prices items per unit, per guest and by group size, following the guests",
 
   await goToStep(page, "Decide");
   await expect(total(page)).toContainText("Estimated total $6,000.00");
-  await expect(page.getByLabel("Kids")).toHaveValue("10");
-  await page.getByLabel("Kids").fill("11");
-  await page.getByLabel("Kids").blur();
+  await setExpectedGuests(page, { adults: 40, kids: 11 });
   await expect(rowOf(card, "Waiters")).toContainText("No price for 51 people");
   await expect(total(page)).toContainText("1 without a price");
   await expectFitsSmallScreens(page, page.getByRole("main"));

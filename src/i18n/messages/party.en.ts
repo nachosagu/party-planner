@@ -2,8 +2,20 @@ import { count } from "../plural";
 import type { partyEs } from "./party.es";
 
 export const partyEn: typeof partyEs = {
-  title: "Party",
-  nav: { label: "Party pages", overview: "Overview" },
+  nav: { label: "Party pages", summary: "Summary", ideas: "Ideas" },
+  summary: {
+    place: "Where",
+    noPlace: "No place yet",
+    cost: "Cost",
+    ofBudget: (budget) => `of a ${budget} budget`,
+    noBudget: "No budget set",
+    seeIdeas: "See ideas",
+    noGuestCount: "Number of guests not set",
+    expected: (n) => `${count(n, "person", "people")} expected`,
+    confirmed: (n) => `${n} confirmed`,
+    waiting: (n) => `${n} yet to reply`,
+    seeGuests: "See guests",
+  },
   list: {
     title: "Your parties",
     new: "New party",

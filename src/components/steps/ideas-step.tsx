@@ -3,9 +3,7 @@ import { setEventStep } from "@/app/events/actions";
 import { getMessages } from "@/i18n/server";
 import type { EventRow, ItemProposal, PlannedItem } from "@/lib/database.types";
 import type { VendorType } from "@/lib/vendor-types";
-import { guestsOf } from "@/utils/guest-count";
 import type { Payment } from "@/utils/payments";
-import { GuestCount } from "../guest-count";
 import { PartyPlan } from "../plan/party-plan";
 import { StepButton } from "./step-button";
 
@@ -22,7 +20,6 @@ export async function IdeasStep(props: IdeasStepProps): Promise<ReactElement> {
   const { plan } = (await getMessages()).party;
   return (
     <>
-      {items.length > 0 && <GuestCount eventId={event.id} guests={guestsOf(event)} />}
       <PartyPlan
         event={event}
         items={items}

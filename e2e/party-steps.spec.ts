@@ -8,6 +8,7 @@ test("goes from ideas to a plan that fits the budget to booking a vendor", async
   await page.getByRole("button", { name: "Create party" }).click();
 
   // Step 1: only ideas.
+  await page.getByRole("navigation", { name: "Party pages" }).getByRole("link", { name: "Ideas" }).click();
   const main = page.getByRole("main");
   const steps = page.getByRole("navigation", { name: "Steps" });
   await expect(steps.getByRole("button", { name: "Ideas" })).toHaveAttribute("aria-current", "step");
@@ -81,7 +82,7 @@ test("counts the place and other costs when deciding", async ({ page, user }) =>
   const venue = { p_location: "Retiro Park", p_place_id: id, p_name: "Retiro Park", p_address: "", p_city: id };
   expect((await user.db.rpc("set_event_place", { p_event_id, ...venue })).error).toBeNull();
   await user.db.from("expenses").insert({ event_id: p_event_id, label: "Invitations", planned: 50 });
-  await page.goto(`/events/${event.data?.id}`);
+  await page.goto(`/events/${event.data?.id}/ideas`);
 
   await page.getByLabel("Price of Retiro Park").fill("300");
   await page.getByLabel("Price of Retiro Park").blur();

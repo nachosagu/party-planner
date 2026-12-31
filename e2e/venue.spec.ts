@@ -128,7 +128,7 @@ test("offers the venue's vendor to other people", async ({ page, user, createUse
 
 test("books the venue and pays it like any other vendor", async ({ page, user }) => {
   const venue = newVenue();
-  await page.goto(await createParty(user, "planning", venue));
+  await page.goto(`${await createParty(user, "planning", venue)}/ideas`);
   const vendors = page.getByRole("region", { name: "Vendors" });
 
   await expect(vendors).toContainText("0 of 1 booked");
@@ -169,6 +169,7 @@ test("saves only the address when the place is not a venue", async ({ page, user
   await page.goto(party);
 
   await expect(page.getByText("Calle Mayor 5, 28013 Madrid")).toBeVisible();
+  await page.goto(`${party}/ideas`);
   await expect(planOf(page)).toContainText("Nothing here yet");
 });
 
@@ -191,6 +192,8 @@ test("asks before changing a venue that has a price", async ({ page, user }) => 
   });
   await page.getByRole("button", { name: "Save changes" }).click();
 
+  await expect(page.getByRole("region", { name: "Where" })).toContainText(second.name);
+  await page.goto(`${party}/ideas`);
   await expect(page.getByLabel(`Price of ${second.name}`)).toHaveValue("");
   expect(question).toBe(`Change the place? ${first.name} will leave your plan, with its price and items.`);
   await expect(page.getByLabel(`Price of ${first.name}`)).toHaveCount(0);
@@ -209,6 +212,7 @@ test("keeps the venue and its price when only other details change", async ({ pa
   await page.getByRole("button", { name: "Save changes" }).click();
 
   await expect(page.getByRole("heading", { name: "Big birthday" })).toBeVisible();
+  await page.goto(`${party}/ideas`);
   await expect(page.getByLabel(`Price of ${venue.name}`)).toHaveValue("300");
 });
 
@@ -216,7 +220,7 @@ test("removes the venue from the plan, and lets the user look for another", asyn
   const venue = newVenue();
   await mockPlaces(page, [venue]);
   const party = await createParty(user, "ideas", venue);
-  await page.goto(party);
+  await page.goto(`${party}/ideas`);
 
   await openVenue(page, venue);
   await planOf(page).getByRole("button", { name: `Remove ${venue.name}` }).click();

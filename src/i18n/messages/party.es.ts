@@ -1,8 +1,20 @@
 import { count } from "../plural";
 
 export const partyEs = {
-  title: "Fiesta",
-  nav: { label: "Páginas de la fiesta", overview: "Resumen" },
+  nav: { label: "Páginas de la fiesta", summary: "Resumen", ideas: "Ideas" },
+  summary: {
+    place: "Dónde",
+    noPlace: "Aún sin lugar",
+    cost: "Coste",
+    ofBudget: (budget: string) => `de un presupuesto de ${budget}`,
+    noBudget: "Sin presupuesto definido",
+    seeIdeas: "Ver ideas",
+    noGuestCount: "Número de invitados sin definir",
+    expected: (n: number) => `Se ${n === 1 ? "espera" : "esperan"} ${count(n, "persona", "personas")}`,
+    confirmed: (n: number) => count(n, "confirmado", "confirmados"),
+    waiting: (n: number) => `${n} sin responder`,
+    seeGuests: "Ver invitados",
+  },
   list: {
     title: "Tus fiestas",
     new: "Nueva fiesta",

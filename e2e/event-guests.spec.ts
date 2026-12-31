@@ -14,7 +14,7 @@ test("manages the guests on their own page from the first step", async ({ page, 
   const nav = partyNav(page);
   const reply = page.getByRole("combobox", { name: "Reply from Ana" });
   await page.goto(party);
-  await expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Summary" })).toHaveAttribute("aria-current", "page");
 
   await nav.getByRole("link", { name: "Guests" }).click();
   await expect(page).toHaveURL(new RegExp(`${party}/guests$`));
@@ -32,9 +32,38 @@ test("manages the guests on their own page from the first step", async ({ page, 
   await page.reload();
   await expect(reply).toHaveValue("yes");
 
-  await nav.getByRole("link", { name: "Overview" }).click();
-  await expect(page.getByRole("region", { name: "Your plan" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("link", { name: "Summary" }).click();
+  await expect(page.getByRole("region", { name: "Cost" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Summary" })).toHaveAttribute("aria-current", "page");
+});
+
+test("sets how many people are expected on the guests page, and nowhere else", async ({ page, user }) => {
+  const party = await createParty(user);
+  const event_id = party.replace("/events/", "");
+  expect((await user.db.from("event_items").insert({ event_id, name: "Cake" })).error).toBeNull();
+  await page.goto(`${party}/guests`);
+  await expect(page.getByRole("group", { name: "People expected" })).toBeVisible();
+
+  await page.getByLabel("Adults").fill("50");
+  await page.getByLabel("Kids").fill("10");
+  await page.getByLabel("Kids").blur();
+
+  await expect(page.getByText("60 people expected · 0 confirmed")).toBeVisible();
+  await expectFitsSmallScreens(page, page.getByRole("main"));
+  await page.reload();
+  await expect(page.getByLabel("Adults")).toHaveValue("50");
+  await expect(page.getByLabel("Kids")).toHaveValue("10");
+  await partyNav(page).getByRole("link", { name: "Summary" }).click();
+  await expect(page.getByRole("region", { name: "Guests" })).toContainText("60 people expected");
+  for (const { step, ready } of [
+    { step: "ideas", ready: "Your plan" },
+    { step: "deciding", ready: "What do you really want?" },
+  ] as const) {
+    expect((await user.db.from("events").update({ step }).eq("id", event_id)).error).toBeNull();
+    await page.goto(`${party}/ideas`);
+    await expect(page.getByRole("heading", { name: ready })).toBeVisible();
+    await expect(page.getByLabel("Adults")).toHaveCount(0);
+  }
 });
 
 for (const width of [320, 375, 768, 1280]) {
@@ -78,14 +107,14 @@ test("keeps the sidenav in view while scrolling, and every page of the party fit
     { step: "planning", ready: "Vendors" },
   ] as const) {
     expect((await user.db.from("events").update({ step }).eq("id", event_id)).error).toBeNull();
-    await page.goto(party);
+    await page.goto(`${party}/ideas`);
     await expect(page.getByRole("heading", { name: ready })).toBeVisible();
     await expectFitsSmallScreens(page, main);
     await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
     await expect(partyNav(page).getByRole("link", { name: "Guests" })).toBeInViewport({ ratio: 1 });
   }
-  for (const path of ["guests", "add"]) {
-    await page.goto(`${party}/${path}`);
+  for (const path of ["", "/guests", "/add"]) {
+    await page.goto(`${party}${path}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectFitsSmallScreens(page, main);
   }
@@ -95,7 +124,7 @@ test("only shows the navigation inside a party", async ({ page, user }) => {
   const party = await createParty(user);
 
   await page.goto(`${party}/add`);
-  await expect(partyNav(page).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  await expect(partyNav(page).getByRole("link", { name: "Ideas" })).toHaveAttribute("aria-current", "page");
   await page.goto("/events");
 
   await expect(page.getByRole("heading", { name: "Your parties" })).toBeVisible();

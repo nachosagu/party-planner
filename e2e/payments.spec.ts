@@ -27,7 +27,7 @@ async function startPayment(page: Page, amount: string): Promise<void> {
 const savePayment = (page: Page) => paymentsOf(page).getByRole("button", { name: "Save payment" }).click();
 
 test("records a transfer with its commission, labels and receipt, and loses it when the idea is cancelled", async ({ page, user }) => {
-  await page.goto(`/events/${await createParty(user)}`);
+  await page.goto(`/events/${await createParty(user)}/ideas`);
   const payments = paymentsOf(page);
 
   await startPayment(page, "300");
@@ -68,7 +68,7 @@ test("records a transfer with its commission, labels and receipt, and loses it w
 });
 
 test("marks one payment as lost, and undoes it", async ({ page, user }) => {
-  await page.goto(`/events/${await createParty(user)}`);
+  await page.goto(`/events/${await createParty(user)}/ideas`);
   const payments = paymentsOf(page);
   await startPayment(page, "300");
   await savePayment(page);
@@ -85,7 +85,7 @@ test("marks one payment as lost, and undoes it", async ({ page, user }) => {
 });
 
 test("reminds to ask for a security deposit after the party", async ({ page, user }) => {
-  await page.goto(`/events/${await createParty(user, "2026-01-05T18:00")}`);
+  await page.goto(`/events/${await createParty(user, "2026-01-05T18:00")}/ideas`);
   const payments = paymentsOf(page);
   await startPayment(page, "500");
   await payments.getByLabel("Includes a security deposit").check();
@@ -113,7 +113,7 @@ test("reminds to ask for a security deposit after the party", async ({ page, use
 });
 
 test("keeps the payment when its receipt fails to upload, and tries again", async ({ page, user }) => {
-  await page.goto(`/events/${await createParty(user)}`);
+  await page.goto(`/events/${await createParty(user)}/ideas`);
   const payments = paymentsOf(page);
   await page.route("**/storage/v1/object/upload/sign/**", (route) => route.abort());
   await startPayment(page, "300");
@@ -130,7 +130,7 @@ test("keeps the payment when its receipt fails to upload, and tries again", asyn
 });
 
 test("edits every detail of a payment", async ({ page, user }) => {
-  await page.goto(`/events/${await createParty(user)}`);
+  await page.goto(`/events/${await createParty(user)}/ideas`);
   const payments = paymentsOf(page);
   await startPayment(page, "300");
   await payments.getByRole("button", { name: "Down payment" }).click();

@@ -38,7 +38,7 @@ async function AddIdeas({ params }: { readonly params: Promise<{ id: string }> }
   const planned = items.data ?? [];
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href={`/events/${id}`} className="inline-flex min-h-11 min-w-11 max-w-full items-center underline">
+      <Link href={`/events/${id}/ideas`} className="inline-flex min-h-11 min-w-11 max-w-full items-center underline">
         <span aria-hidden="true" className="mr-1">
           ←
         </span>
@@ -57,7 +57,7 @@ async function AddIdeas({ params }: { readonly params: Promise<{ id: string }> }
         setPlace={setEventPlace.bind(null, id)}
       />
       <div className="sticky bottom-0 mt-6 border-t border-line bg-background py-3">
-        <Link href={`/events/${id}`} className="btn w-full sm:w-auto">
+        <Link href={`/events/${id}/ideas`} className="btn w-full sm:w-auto">
           {party.ideas.done(planned.length)}
         </Link>
       </div>

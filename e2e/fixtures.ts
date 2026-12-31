@@ -174,6 +174,18 @@ export async function createVendor(user: TestUser, seed: VendorSeed = {}): Promi
   return { id: vendor.data.id, name };
 }
 
+/** Changes how many people are expected on the guests page, and goes back to the ideas. */
+export async function setExpectedGuests(page: Page, { adults, kids = 0 }: { adults: number; kids?: number }): Promise<void> {
+  const nav = page.getByRole("navigation", { name: "Party pages" });
+  await nav.getByRole("link", { name: "Guests" }).click();
+  await expect(page.getByRole("heading", { name: "Guests", level: 1 })).toBeVisible();
+  await page.getByLabel("Adults").fill(String(adults));
+  await page.getByLabel("Kids").fill(kids === 0 ? "" : String(kids));
+  await page.getByLabel("Kids").blur();
+  await expect(page.getByText(`${adults + kids} people expected`)).toBeVisible();
+  await nav.getByRole("link", { name: "Ideas" }).click();
+}
+
 /** Fails on horizontal scrolling and on controls in `area` that are smaller than 44 by 44 pixels. */
 export async function expectFitsSmallScreens(page: Page, area: Locator): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

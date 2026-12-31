@@ -5,11 +5,9 @@ import { getMessages } from "@/i18n/server";
 import { CURRENCIES, formatMoney } from "@/lib/format";
 import type { VendorType } from "@/lib/vendor-types";
 import { groupByType } from "@/utils/group-by-type";
-import { guestsOf } from "@/utils/guest-count";
 import { partyCost } from "@/utils/party-cost";
 import { usedLabels, type Payment } from "@/utils/payments";
 import { AutoPrice, AutoSelect } from "../auto-submit";
-import { GuestCount } from "../guest-count";
 import { DecideItem } from "./decide-item";
 import { StepButton } from "./step-button";
 
@@ -49,9 +47,6 @@ export async function DecideStep(props: DecideStepProps): Promise<ReactElement> 
           </AutoSelect>
         </label>
       </form>
-      <div className="mt-4">
-        <GuestCount eventId={event.id} guests={guestsOf(event)} />
-      </div>
 
       <ul className="mt-6 divide-y divide-line">
         {groupByType(items, types).flatMap((group) =>

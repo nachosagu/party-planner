@@ -5,21 +5,23 @@ import type { EventRow, GuestRow } from "@/lib/database.types";
 import { getMessages } from "@/i18n/server";
 import { loadAddressBook } from "@/lib/contacts";
 import { requireUser } from "@/lib/supabase/server";
+import { guestsOf } from "@/utils/guest-count";
+import { guestReplies } from "@/utils/guest-replies";
 import { AutoSelect } from "./auto-submit";
 import { InvitePicker } from "./contacts/invite-picker";
 import { CopyLink } from "./copy-link";
+import { GuestCount } from "./guest-count";
 import { RemoveItem } from "./remove-item";
 import { SubmitButton } from "./submit-button";
 
 interface GuestListProps {
-  readonly event: Pick<EventRow, "id" | "title" | "expected_guests" | "rsvp_token">;
+  readonly event: Pick<EventRow, "id" | "title" | "expected_guests" | "expected_kids" | "rsvp_token">;
   readonly guests: ReadonlyArray<GuestRow>;
 }
 
 export async function GuestList({ event, guests }: GuestListProps): Promise<ReactElement> {
   const t = (await getMessages()).guests;
-  const coming = guests.filter((g) => g.status === "yes").reduce((sum, g) => sum + g.party_size, 0);
-  const waiting = guests.filter((g) => g.status === "pending").length;
+  const { coming, waiting } = guestReplies(guests);
   return (
     <>
       <header className="mb-6">
@@ -33,6 +35,9 @@ export async function GuestList({ event, guests }: GuestListProps): Promise<Reac
               : t.summary(coming, waiting)}
         </p>
       </header>
+      <div className="mb-6">
+        <GuestCount eventId={event.id} guests={guestsOf(event)} />
+      </div>
       <CopyLink path={`/rsvp/${event.rsvp_token}`} label={t.copyOpenLink} />
       <p className="mt-2 text-sm text-muted">{t.linkHint}</p>
       <ul className="mt-4 divide-y divide-line">

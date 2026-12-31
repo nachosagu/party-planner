@@ -16,14 +16,16 @@ it("links to the pages of the party", () => {
   const links = screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
   expect(screen.getByRole("navigation", { name: "Party pages" })).toBeDefined();
   expect(links).toEqual([
-    ["Overview", "/events/party"],
+    ["Summary", "/events/party"],
+    ["Ideas", "/events/party/ideas"],
     ["Guests", "/events/party/guests"],
   ]);
 });
 
 it.each([
-  { page: "the party", segment: null, current: "Overview" },
-  { page: "adding ideas", segment: "add", current: "Overview" },
+  { page: "the party", segment: null, current: "Summary" },
+  { page: "the ideas", segment: "ideas", current: "Ideas" },
+  { page: "adding ideas", segment: "add", current: "Ideas" },
   { page: "the guests", segment: "guests", current: "Guests" },
 ])("marks $current as the current page on $page", ({ segment, current }) => {
   route.segment = segment;
@@ -40,5 +42,5 @@ it("shows an icon beside each name without announcing it", () => {
   renderInEnglish(<EventNav eventId="party" />);
 
   const icons = screen.getAllByRole("link").map((link) => link.querySelector("svg")?.getAttribute("aria-hidden"));
-  expect(icons).toEqual(["true", "true"]);
+  expect(icons).toEqual(["true", "true", "true"]);
 });

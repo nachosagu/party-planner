@@ -1,4 +1,4 @@
-import { createVendor, expect, expectFitsSmallScreens, test } from "./fixtures";
+import { createVendor, expect, expectFitsSmallScreens, setExpectedGuests, test } from "./fixtures";
 
 test("adds things a vendor sells per item, per person and by group size", async ({ page, user }) => {
   const vendor = await createVendor(user);
@@ -81,24 +81,23 @@ test("adds up what everything costs for the people expected", async ({ page, use
     await page.getByRole("button", { name: `Add ${offer} from ${vendor.name}` }).click();
     await expect(page.getByText(`Added ${offer} from ${vendor.name}`)).toBeVisible();
   }
-  await page.goto(`/events/${event.data?.id}`);
+  await page.goto(`/events/${event.data?.id}/ideas`);
   const total = page.getByRole("status", { name: "Total", exact: true });
   const item = (name: string) => main.getByRole("listitem").filter({ hasText: name });
 
   // Until the number of people is known, only the cake has a cost.
   await expect(total).toContainText("Estimated total $30.00");
   await expect(total).toContainText("2 without a price");
-  const people = page.getByLabel("Adults");
-  await people.fill("50");
-  await people.blur();
+  await item(menu.name).getByRole("link", { name: "Enter how many people you expect to see its cost." }).click();
+  await expect(page.getByRole("heading", { name: "Guests", level: 1 })).toBeVisible();
+  await setExpectedGuests(page, { adults: 50 });
   await expect(total).toContainText("Estimated total $1,030.00");
   await expect(total).toContainText("$970.00 left");
   await expect(item(menu.name)).toContainText("$12.00 × 50 people = $600.00");
   await expect(item(buffet.name)).toContainText("$400.00 for 50 people");
   await expectFitsSmallScreens(page, main);
 
-  await people.fill("51");
-  await people.blur();
+  await setExpectedGuests(page, { adults: 51 });
   await expect(item(buffet.name)).toContainText("$700.00 for 51 people");
   await expect(total).toContainText("Estimated total $1,342.00");
   await page.getByLabel(`Quantity of Cake from ${cake.name}`).fill("2");
@@ -114,8 +113,7 @@ test("adds up what everything costs for the people expected", async ({ page, use
   await agreed.blur();
   await expect(total).toContainText("Estimated total $1,372.00");
 
-  await people.fill("120");
-  await people.blur();
+  await setExpectedGuests(page, { adults: 120 });
   await expect(item(buffet.name)).toContainText("No price for 120 people");
   await expect(total).toContainText("1 without a price");
 
@@ -138,7 +136,7 @@ test("does not add up a vendor in another currency", async ({ page, user }) => {
   await page.getByRole("button", { name: `Add Pizza from ${vendor.name}` }).click();
   await expect(page.getByText(`Added Pizza from ${vendor.name}`)).toBeVisible();
 
-  await page.goto(`/events/${event.data?.id}`);
+  await page.goto(`/events/${event.data?.id}/ideas`);
 
   const total = page.getByRole("status", { name: "Total", exact: true });
   await expect(total).toContainText("1 without a price");

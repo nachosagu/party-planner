@@ -21,6 +21,7 @@ test("starts a new party as a blank page and fills it from the ideas page", asyn
 
   const plan = page.getByRole("region", { name: "Your plan" });
   const search = page.getByRole("searchbox", { name: "Search ideas" });
+  await page.getByRole("navigation", { name: "Party pages" }).getByRole("link", { name: "Ideas" }).click();
   await expect(plan).toContainText("Nothing here yet");
   await expect(search).toHaveCount(0);
   await expect(page.getByLabel("Guest name")).toBeHidden();
@@ -78,6 +79,7 @@ test("searches for a place until the party has one", async ({ page, user }) => {
   await page.getByRole("link", { name: "Birthday" }).click();
   const plan = page.getByRole("region", { name: "Your plan" });
   await expect(plan.getByRole("link", { name: "Open in Google Maps" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Party pages" }).getByRole("link", { name: "Summary" }).click();
   // Editing something else later must not erase the place.
   await page.getByText("Edit party").click();
   await expect(page.getByRole("combobox", { name: "Place" })).toHaveValue("Retiro Park, Plaza 7, Madrid");
@@ -94,7 +96,7 @@ test("does not open the ideas page of someone else's party", async ({ page, user
 });
 
 test("keeps empty lists folded and shows a list once it has something", async ({ page, user }) => {
-  await page.goto(await createParty(user, "planning"));
+  await page.goto(`${await createParty(user, "planning")}/ideas`);
 
   await expect(page.getByRole("heading", { name: "Shopping" })).toBeVisible();
   await expect(page.getByLabel("Item to buy")).toBeHidden();
@@ -122,7 +124,7 @@ test("lays out the plan in more columns as the screen gets wider", async ({ page
     return tops.filter((top) => top === tops[0]).length;
   };
 
-  await page.goto(path);
+  await page.goto(`${path}/ideas`);
   await expect(cards).toHaveCount(names.length);
 
   for (const { width, columns } of [

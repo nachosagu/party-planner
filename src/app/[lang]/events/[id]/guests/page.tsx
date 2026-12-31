@@ -23,12 +23,14 @@ async function Guests({ params }: { readonly params: Promise<{ id: string }> }):
   if (!isUuid(id)) notFound();
 
   const [event, guests] = await Promise.all([
-    supabase.from("events").select("id, title, expected_guests, rsvp_token").eq("id", id).maybeSingle(),
+    supabase.from("events").select("*").eq("id", id).maybeSingle(),
     supabase.from("guests").select("*").eq("event_id", id).order("created_at"),
   ]);
   const error = event.error ?? guests.error;
   if (error) throw new Error(error.message);
   if (!event.data) notFound();
 
-  return <GuestList event={event.data} guests={guests.data ?? []} />;
+  // TODO: use event.data as it is once the hosted database has 20261231000000_guest_prices.sql.
+  const party = { ...event.data, expected_kids: event.data.expected_kids ?? 0 };
+  return <GuestList event={party} guests={guests.data ?? []} />;
 }

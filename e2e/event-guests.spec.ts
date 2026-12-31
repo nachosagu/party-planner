@@ -10,6 +10,7 @@ async function createParty(user: TestUser): Promise<string> {
 const partyNav = (page: Page) => page.getByRole("navigation", { name: "Party pages" });
 
 test("manages the guests on their own page from the first step", async ({ page, user }) => {
+  expect((await user.db.from("contacts").insert({ name: "Ana" })).error).toBeNull();
   const party = await createParty(user);
   const nav = partyNav(page);
   const reply = page.getByRole("combobox", { name: "Reply from Ana" });
@@ -23,8 +24,8 @@ test("manages the guests on their own page from the first step", async ({ page, 
   await expect(nav.getByRole("link", { name: "Guests" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("main")).toContainText("Birthday");
   await expect(page.getByText("Nobody yet")).toBeVisible();
-  await page.getByLabel("Guest name").fill("Ana");
-  await page.getByRole("button", { name: "Add guest" }).click();
+  await page.getByLabel("Add guests").fill("Ana");
+  await page.getByRole("option", { name: "Ana" }).click();
   await expect(page.getByText("0 coming, 1 yet to reply")).toBeVisible();
   await reply.selectOption("yes");
   await expect(page.getByText("1 coming, 0 yet to reply")).toBeVisible();
@@ -138,5 +139,5 @@ test("does not open the guests of someone else's party", async ({ page, user, cr
   await page.goto(`${party}/guests`);
 
   await expect(page.getByRole("heading", { name: "We couldn’t find that" })).toBeVisible();
-  await expect(page.getByLabel("Guest name")).toHaveCount(0);
+  await expect(page.getByLabel("Add guests")).toHaveCount(0);
 });

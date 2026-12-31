@@ -5,6 +5,7 @@ export const commonEn: typeof commonEs = {
   loading: "Loading…",
   cancel: "Cancel",
   done: "Done",
+  close: "Close",
   remove: "Remove",
   removeNamed: (name) => `Remove ${name}`,
   edit: "Edit",

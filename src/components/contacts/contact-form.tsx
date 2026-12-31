@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { useMessages } from "@/i18n/client";
 import type { Contact } from "@/lib/contacts";
 import { SubmitButton } from "../submit-button";
+import { ContactFields } from "./contact-fields";
 import { KindSelect } from "./kind-select";
 
 interface ContactFormProps {
@@ -25,20 +26,7 @@ export function ContactForm({ action, contact, onClose }: ContactFormProps): Rea
       {contact?.fromGoogle ? (
         <p className="text-sm text-muted">{contacts.editInGoogle}</p>
       ) : (
-        <>
-          <label className="field">
-            {contacts.name}
-            <input className="input" name="name" defaultValue={contact?.name} maxLength={100} pattern=".*\S.*" required />
-          </label>
-          <label className="field">
-            {contacts.phone}
-            <input className="input" type="tel" name="phone" defaultValue={contact?.phone} maxLength={50} />
-          </label>
-          <label className="field">
-            {contacts.email}
-            <input className="input" type="email" name="email" defaultValue={contact?.email} maxLength={320} />
-          </label>
-        </>
+        <ContactFields defaults={contact} />
       )}
       <KindSelect name="kind" defaultValue={contact?.kind} />
       <div className="flex gap-4">

@@ -24,15 +24,15 @@ test("plans a family with a kid who has no phone and invites them to a party", a
   await expect(group).toContainText("Sofi");
 
   await page.goto(`/events/${event.data?.id}/guests`);
-  await page.getByText("Invite from contacts").click();
-  await page.getByRole("checkbox", { name: /The Garcías/ }).check();
-  await expectFitsSmallScreens(page, page.getByRole("group").filter({ hasText: "Invite from contacts" }).last());
-  await page.getByRole("button", { name: "Invite 1" }).click();
+  await page.getByLabel("Add guests").fill("sofi");
+  await expectFitsSmallScreens(page, page.getByRole("main"));
+  await page.getByRole("option", { name: /The Garcías.*1 adult, 1 kid/ }).click();
 
   await expect(page.getByRole("combobox", { name: "Reply from The Garcías" })).toBeVisible();
   await expect(page.getByText("(party of 2)")).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /^The Garcías/ })).toHaveCount(0);
-  await expect(page.getByRole("checkbox", { name: /Sofi.*Already invited with The Garcías/ })).toBeVisible();
+  await page.getByLabel("Add guests").fill("sofi");
+  await expect(page.getByRole("option", { name: /^The Garcías/ })).toBeDisabled();
+  await expect(page.getByRole("option", { name: /Sofi.*Already invited with The Garcías/ })).toBeEnabled();
 });
 
 test("adds, edits and removes a contact by hand", async ({ page, user }) => {

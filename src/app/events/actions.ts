@@ -195,12 +195,6 @@ export async function setVendorStatus(id: string, form: FormData): Promise<void>
   refresh();
 }
 
-export async function addGuest(eventId: string, form: FormData) {
-  const { supabase } = await requireUser();
-  check((await supabase.from("guests").insert({ event_id: eventId, name: text(form, "name") })).error);
-  refresh();
-}
-
 export async function inviteContacts(eventId: string, form: FormData): Promise<void> {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("invite_contacts", {

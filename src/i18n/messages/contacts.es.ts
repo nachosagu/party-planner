@@ -44,12 +44,4 @@ export const contactsEs = {
     removeMember: (name: string) => `Quitar a ${name} del grupo`,
     confirmRemove: (name: string) => `¿Quitar el grupo ${name}? Sus miembros seguirán en tus contactos.`,
   },
-  invite: {
-    title: "Invitar desde contactos",
-    addFirst: "Primero importa o añade contactos",
-    hint: "Un grupo recibe una sola invitación y un enlace para todos sus miembros.",
-    find: "Buscar grupos o contactos",
-    already: (group: string) => `Ya tiene invitación con ${group}`,
-    submit: (n: number) => (n === 0 ? "Invitar" : `Invitar a ${n}`),
-  },
 };

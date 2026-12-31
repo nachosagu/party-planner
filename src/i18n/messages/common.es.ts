@@ -3,6 +3,7 @@ export const commonEs = {
   loading: "Cargando…",
   cancel: "Cancelar",
   done: "Listo",
+  close: "Cerrar",
   remove: "Quitar",
   removeNamed: (name: string) => `Quitar ${name}`,
   edit: "Editar",

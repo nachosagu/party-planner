@@ -24,7 +24,7 @@ test("starts a new party as a blank page and fills it from the ideas page", asyn
   await page.getByRole("navigation", { name: "Party pages" }).getByRole("link", { name: "Ideas" }).click();
   await expect(plan).toContainText("Nothing here yet");
   await expect(search).toHaveCount(0);
-  await expect(page.getByLabel("Guest name")).toBeHidden();
+  await expect(page.getByLabel("Add guests")).toBeHidden();
   await expectFitsSmallScreens(page, plan);
 
   await openIdeas(page);

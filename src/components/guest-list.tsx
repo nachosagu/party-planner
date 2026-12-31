@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
-import { addGuest, inviteContacts, setGuestStatus } from "@/app/events/actions";
+import { setGuestStatus } from "@/app/events/actions";
 import type { EventRow, GuestRow } from "@/lib/database.types";
 import { getMessages } from "@/i18n/server";
 import { loadAddressBook } from "@/lib/contacts";
@@ -8,11 +8,10 @@ import { requireUser } from "@/lib/supabase/server";
 import { guestsOf } from "@/utils/guest-count";
 import { guestReplies } from "@/utils/guest-replies";
 import { AutoSelect } from "./auto-submit";
-import { InvitePicker } from "./contacts/invite-picker";
+import { GuestSearch } from "./contacts/guest-search";
 import { CopyLink } from "./copy-link";
 import { GuestCount } from "./guest-count";
 import { RemoveItem } from "./remove-item";
-import { SubmitButton } from "./submit-button";
 
 interface GuestListProps {
   readonly event: Pick<EventRow, "id" | "title" | "expected_guests" | "expected_kids" | "rsvp_token">;
@@ -40,6 +39,11 @@ export async function GuestList({ event, guests }: GuestListProps): Promise<Reac
       </div>
       <CopyLink path={`/rsvp/${event.rsvp_token}`} label={t.copyOpenLink} />
       <p className="mt-2 text-sm text-muted">{t.linkHint}</p>
+      <div className="mt-6 min-h-18">
+        <Suspense>
+          <AddGuests eventId={event.id} guests={guests} />
+        </Suspense>
+      </div>
       <ul className="mt-4 divide-y divide-line">
         {guests.map((guest) => (
           <li key={guest.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -69,42 +73,31 @@ export async function GuestList({ event, guests }: GuestListProps): Promise<Reac
           </li>
         ))}
       </ul>
-      <Suspense>
-        <InviteFromContacts eventId={event.id} guests={guests} />
-      </Suspense>
-      <form action={addGuest.bind(null, event.id)} className="mt-3 flex gap-2">
-        <input className="input flex-1" name="name" aria-label={t.name} placeholder={t.name} maxLength={100} required />
-        <SubmitButton className="btn-secondary">{t.add}</SubmitButton>
-      </form>
     </>
   );
 }
 
-interface InviteFromContactsProps {
+interface AddGuestsProps {
   readonly eventId: string;
   readonly guests: ReadonlyArray<GuestRow>;
 }
 
-async function InviteFromContacts({ eventId, guests }: InviteFromContactsProps): Promise<ReactElement> {
+async function AddGuests({ eventId, guests }: AddGuestsProps): Promise<ReactElement> {
   const [{ supabase }, t] = await Promise.all([requireUser(), getMessages()]);
   const { contacts, groups } = await loadAddressBook(supabase);
   return (
-    <details className="mt-3">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm underline">{t.contacts.invite.title}</summary>
-      <div className="card">
-        {contacts.length === 0 && groups.length === 0 ? (
-          <Link href="/contacts" className="inline-block py-3 underline">
-            {t.contacts.invite.addFirst}
-          </Link>
-        ) : (
-          <InvitePicker
-            action={inviteContacts.bind(null, eventId)}
-            contacts={contacts}
-            groups={groups}
-            invitedIds={guests.flatMap((guest) => guest.group_id ?? guest.contact_id ?? [])}
-          />
-        )}
-      </div>
-    </details>
+    <>
+      <GuestSearch
+        eventId={eventId}
+        contacts={contacts}
+        groups={groups}
+        invitedIds={guests.flatMap((guest) => guest.group_id ?? guest.contact_id ?? [])}
+      />
+      {contacts.length === 0 && (
+        <Link href="/contacts" className="inline-block py-3 underline">
+          {t.guests.search.import}
+        </Link>
+      )}
+    </>
   );
 }

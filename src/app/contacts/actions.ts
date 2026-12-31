@@ -47,6 +47,19 @@ export async function addContact(form: FormData): Promise<void> {
   refresh();
 }
 
+/**
+ * Saves a contact and invites them to the party. The caller chooses the ID, so that trying again after
+ * the invitation failed doesn't save the contact twice.
+ */
+export async function createGuestContact(eventId: string, contactId: string, form: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  const contact = { id: contactId, ...detailsSchema.parse(Object.fromEntries(form)) };
+  check((await supabase.from("contacts").upsert(contact)).error);
+  const invitation = { p_event_id: eventId, p_group_ids: [], p_contact_ids: [contactId] };
+  check((await supabase.rpc("invite_contacts", invitation)).error);
+  refresh();
+}
+
 /** Contacts from Google only send `kind`, because the next import would overwrite the rest. */
 export async function updateContact(id: string, form: FormData): Promise<void> {
   const { supabase } = await requireUser();

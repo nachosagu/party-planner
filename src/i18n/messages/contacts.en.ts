@@ -45,12 +45,4 @@ export const contactsEn: typeof contactsEs = {
     removeMember: (name) => `Remove ${name} from the group`,
     confirmRemove: (name) => `Remove the group ${name}? Its members stay in your contacts.`,
   },
-  invite: {
-    title: "Invite from contacts",
-    addFirst: "Import or add contacts first",
-    hint: "A group gets one invitation and one link for everyone in it.",
-    find: "Find groups or contacts",
-    already: (group) => `Already invited with ${group}`,
-    submit: (n) => (n === 0 ? "Invite" : `Invite ${n}`),
-  },
 };

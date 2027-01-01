@@ -6,7 +6,7 @@ import { findGuests, type GuestOption } from "@/utils/guest-options";
 
 export type GuestChoice = GuestOption | { readonly kind: "new"; readonly id: "new"; readonly name: string };
 
-interface GuestSearch {
+export interface GuestSearch {
   readonly text: string;
   readonly choices: ReadonlyArray<GuestChoice>;
   /** How many contacts and groups match, including those not shown. */

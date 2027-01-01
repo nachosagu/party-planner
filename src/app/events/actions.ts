@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import type { Database, EventItemRow, PartyStep, RsvpStatus, TaskKind, VendorStatus } from "@/lib/database.types";
+import type { ContactKind, Database, EventItemRow, PartyStep, RsvpStatus, TaskKind, VendorStatus } from "@/lib/database.types";
 import { deleteAttachments } from "@/lib/payment-files";
 import { requireUser } from "@/lib/supabase/server";
 import { readGuestCount } from "@/utils/guest-count";
@@ -201,6 +201,33 @@ export async function inviteContacts(eventId: string, form: FormData): Promise<v
     p_event_id: eventId,
     p_group_ids: form.getAll("group_id").map(String),
     p_contact_ids: form.getAll("contact_id").map(String),
+  });
+  check(error);
+  refresh();
+}
+
+/** Saves guests as a group of contacts. Each one keeps their own invitation. */
+export async function groupGuests(eventId: string, guestIds: string[], name: string): Promise<void> {
+  const { supabase } = await requireUser();
+  check((await supabase.rpc("group_guests", { p_event_id: eventId, p_name: name, p_guest_ids: guestIds })).error);
+  refresh();
+}
+
+export interface GuestGroupChanges {
+  readonly name: string;
+  readonly contactIds: ReadonlyArray<string>;
+  readonly newMembers: ReadonlyArray<{ readonly name: string; readonly kind: ContactKind }>;
+}
+
+/** Edits a group, and who it brings to this party. */
+export async function saveGuestGroup(eventId: string, groupId: string, changes: GuestGroupChanges): Promise<void> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("save_guest_group", {
+    p_event_id: eventId,
+    p_group_id: groupId,
+    p_name: changes.name,
+    p_contact_ids: [...changes.contactIds],
+    p_new_members: [...changes.newMembers],
   });
   check(error);
   refresh();

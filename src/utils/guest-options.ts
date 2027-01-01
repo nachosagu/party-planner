@@ -31,7 +31,10 @@ export function findGuests(book: AddressBook, invitedIds: ReadonlyArray<string>,
 
   const groups = book.groups
     .filter(({ name, members }) => matchesSearch(typed, [name, ...members.map((member) => member.name)]))
-    .map(({ id, name, members }): GuestOption => ({ kind: "group", id, name, members, isInvited: invited.has(id) }));
+    .map(({ id, name, members }): GuestOption => {
+      const hasEveryone = members.length > 0 && members.every((member) => invited.has(member.id));
+      return { kind: "group", id, name, members, isInvited: invited.has(id) || hasEveryone };
+    });
   const contacts = book.contacts
     .filter(({ name, phone, email }) => matchesSearch(typed, [name, phone, email]))
     .map((contact): GuestOption => {

@@ -29,7 +29,7 @@ test("plans a family with a kid who has no phone and invites them to a party", a
   await page.getByRole("option", { name: /The Garcías.*1 adult, 1 kid/ }).click();
 
   await expect(page.getByRole("combobox", { name: "Reply from The Garcías" })).toBeVisible();
-  await expect(page.getByText("(party of 2)")).toBeVisible();
+  await expect(page.getByRole("button", { name: /The Garcías.*1 adult, 1 kid/ })).toBeVisible();
   await page.getByLabel("Add guests").fill("sofi");
   await expect(page.getByRole("option", { name: /^The Garcías/ })).toBeDisabled();
   await expect(page.getByRole("option", { name: /Sofi.*Already invited with The Garcías/ })).toBeEnabled();

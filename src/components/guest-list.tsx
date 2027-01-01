@@ -1,25 +1,28 @@
 import Link from "next/link";
 import { Suspense, type ReactElement } from "react";
-import { setGuestStatus } from "@/app/events/actions";
-import type { EventRow, GuestRow } from "@/lib/database.types";
+import type { EventRow, GuestRow as Guest } from "@/lib/database.types";
 import { getMessages } from "@/i18n/server";
-import { loadAddressBook } from "@/lib/contacts";
+import { loadAddressBook, type AddressBook } from "@/lib/contacts";
 import { requireUser } from "@/lib/supabase/server";
 import { guestsOf } from "@/utils/guest-count";
+import { arrangeGuests, canBeGrouped } from "@/utils/guest-groups";
 import { guestReplies } from "@/utils/guest-replies";
-import { AutoSelect } from "./auto-submit";
 import { GuestSearch } from "./contacts/guest-search";
 import { CopyLink } from "./copy-link";
 import { GuestCount } from "./guest-count";
-import { RemoveItem } from "./remove-item";
+import { GroupRow } from "./guests/group-row";
+import { GuestSelection } from "./guests/guest-selection";
+import { PersonRow } from "./guests/person-row";
 
 interface GuestListProps {
   readonly event: Pick<EventRow, "id" | "title" | "expected_guests" | "expected_kids" | "rsvp_token">;
-  readonly guests: ReadonlyArray<GuestRow>;
+  readonly guests: ReadonlyArray<Guest>;
 }
 
 export async function GuestList({ event, guests }: GuestListProps): Promise<ReactElement> {
-  const t = (await getMessages()).guests;
+  const [{ supabase }, { common, guests: t }] = await Promise.all([requireUser(), getMessages()]);
+  // Not awaited, so that the rest of the page doesn't wait for it.
+  const book = loadAddressBook(supabase);
   const { coming, waiting } = guestReplies(guests);
   return (
     <>
@@ -41,50 +44,25 @@ export async function GuestList({ event, guests }: GuestListProps): Promise<Reac
       <p className="mt-2 text-sm text-muted">{t.linkHint}</p>
       <div className="mt-6 min-h-18">
         <Suspense>
-          <AddGuests eventId={event.id} guests={guests} />
+          <AddGuests eventId={event.id} guests={guests} book={book} />
         </Suspense>
       </div>
-      <ul className="mt-4 divide-y divide-line">
-        {guests.map((guest) => (
-          <li key={guest.id} className="flex flex-wrap items-center gap-3 py-3">
-            <div className="min-w-40 flex-1">
-              <p className="font-medium break-words">
-                {guest.name}
-                {guest.party_size > 1 && <span className="text-muted"> {t.partyOf(guest.party_size)}</span>}
-              </p>
-              {guest.note && <p className="text-sm text-muted break-words">{guest.note}</p>}
-            </div>
-            <form action={setGuestStatus.bind(null, guest.id)}>
-              <AutoSelect
-                key={guest.status}
-                className="input"
-                name="status"
-                defaultValue={guest.status}
-                aria-label={t.replyFrom(guest.name)}
-              >
-                <option value="pending">{t.status.pending}</option>
-                <option value="yes">{t.status.yes}</option>
-                <option value="maybe">{t.status.maybe}</option>
-                <option value="no">{t.status.no}</option>
-              </AutoSelect>
-            </form>
-            <CopyLink path={`/rsvp/${guest.invite_token}`} label={t.copyLink} />
-            <RemoveItem table="guests" id={guest.id} name={guest.name} />
-          </li>
-        ))}
-      </ul>
+      <Suspense fallback={<p className="mt-4 text-muted">{common.loading}</p>}>
+        <GuestRows eventId={event.id} guests={guests} book={book} />
+      </Suspense>
     </>
   );
 }
 
-interface AddGuestsProps {
+interface WithAddressBookProps {
   readonly eventId: string;
-  readonly guests: ReadonlyArray<GuestRow>;
+  readonly guests: ReadonlyArray<Guest>;
+  /** The signed-in user's contacts and groups. */
+  readonly book: Promise<AddressBook>;
 }
 
-async function AddGuests({ eventId, guests }: AddGuestsProps): Promise<ReactElement> {
-  const [{ supabase }, t] = await Promise.all([requireUser(), getMessages()]);
-  const { contacts, groups } = await loadAddressBook(supabase);
+async function AddGuests({ eventId, guests, book }: WithAddressBookProps): Promise<ReactElement> {
+  const [{ contacts, groups }, t] = await Promise.all([book, getMessages()]);
   return (
     <>
       <GuestSearch
@@ -99,5 +77,23 @@ async function AddGuests({ eventId, guests }: AddGuestsProps): Promise<ReactElem
         </Link>
       )}
     </>
+  );
+}
+
+async function GuestRows({ eventId, guests, book }: WithAddressBookProps): Promise<ReactElement> {
+  const addressBook = await book;
+  const selectable = guests.filter((guest) => canBeGrouped(guest, addressBook));
+  return (
+    <GuestSelection eventId={eventId} guests={selectable.map(({ id, name }) => ({ id, name }))}>
+      <ul className="mt-4 divide-y divide-line">
+        {arrangeGuests(guests, addressBook).map((row) =>
+          row.kind === "guest" ? (
+            <PersonRow key={row.guest.id} guest={row.guest} book={addressBook} />
+          ) : (
+            <GroupRow key={row.group.id} eventId={eventId} row={row} book={addressBook} />
+          ),
+        )}
+      </ul>
+    </GuestSelection>
   );
 }

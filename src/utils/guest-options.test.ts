@@ -38,6 +38,16 @@ describe("findGuests", () => {
     expect(newName).toBeNull();
   });
 
+  it("takes a group as invited once each of its members is", () => {
+    const pair: ContactGroup = { id: "p", name: "Pair", members: [ana, luis] };
+    const empty: ContactGroup = { id: "e", name: "Pair without members", members: [] };
+    const invitedGroups = (ids: ReadonlyArray<string>): ReadonlyArray<string> =>
+      findGuests({ contacts: [], groups: [pair, empty] }, ids, "pair").options.filter((o) => o.isInvited).map(({ id }) => id);
+
+    expect(invitedGroups(["a"])).toEqual([]);
+    expect(invitedGroups(["a", "l"])).toEqual(["p"]);
+  });
+
   it("limits how many are shown and counts all of them", () => {
     const contacts = Array.from({ length: 20 }, (_, i) => contact(`${i}`, `Person ${i}`));
 

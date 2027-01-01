@@ -284,6 +284,20 @@ export type Database = {
         Args: { p_event_id: string; p_group_ids: string[]; p_contact_ids: string[] };
         Returns: undefined;
       };
+      group_guests: {
+        Args: { p_event_id: string; p_name: string; p_guest_ids: string[] };
+        Returns: string;
+      };
+      save_guest_group: {
+        Args: {
+          p_event_id: string;
+          p_group_id: string;
+          p_name: string;
+          p_contact_ids: string[];
+          p_new_members: { name: string; kind: ContactKind }[];
+        };
+        Returns: undefined;
+      };
       set_event_place: {
         Args: {
           p_event_id: string;
